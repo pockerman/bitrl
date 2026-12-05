@@ -14,7 +14,7 @@ namespace gymnasium_part_1
 {
 using namespace bitsim;
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 
 using bitrl::envs::gymnasium::BlackJack;
 using bitrl::envs::gymnasium::CliffWorld;

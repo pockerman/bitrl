@@ -16,7 +16,7 @@
 namespace
 {
 using namespace bitrl::envs::gymnasium;
-bitrl::network::RESTRLEnvClient server("http://0.0.0.0:8001/api", false);
+bitrl::network::RESTRLEnvClient server("http://0.0.0.0:8001/api/v1", false);
 } // namespace
 
 TEST(TestToyTextSizes, FrozenLake)

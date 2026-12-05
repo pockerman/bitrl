@@ -14,7 +14,7 @@
 namespace rl_example_10
 {
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 
 const std::string SOLUTION_FILE = "qlearning_cliff_walking_v1.csv";
 const std::string REWARD_PER_ITR = "reward_per_itr.csv";

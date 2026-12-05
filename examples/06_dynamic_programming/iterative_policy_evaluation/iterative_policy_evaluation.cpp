@@ -14,7 +14,7 @@
 namespace example_12
 {
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 
 using bitrl::real_t;
 using bitrl::uint_t;

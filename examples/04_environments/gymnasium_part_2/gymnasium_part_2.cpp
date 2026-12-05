@@ -137,7 +137,7 @@ int main()
 
     using namespace example;
 
-    const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+    const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 
     RESTRLEnvClient server(SERVER_URL, true);
 

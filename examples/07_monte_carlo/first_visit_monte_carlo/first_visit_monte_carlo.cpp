@@ -27,7 +27,7 @@ using bitrl::rl::algos::mc::FirstVisitMCSolver;
 using bitrl::rl::algos::mc::FirstVisitMCSolverConfig;
 using bitrl::rl::policies::EpsilonGreedyPolicy;
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 const uint_t SEED = 42;
 
 struct RandomActionSelector

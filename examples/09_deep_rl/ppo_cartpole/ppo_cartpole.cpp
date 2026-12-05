@@ -45,7 +45,7 @@ using bitrl::uint_t;
 using bitrl::maths::stats::TorchCategorical;
 typedef bitrl::envs::gymnasium::CartPole env_type;
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 const uint_t SEED = 42;
 const uint_t N_EPISODES = 500;
 const uint_t MAX_STEPS = 500;

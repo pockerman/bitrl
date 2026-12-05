@@ -4,7 +4,9 @@ The examples of bitrl, in the order they build on each other: the basic ideas of
 learning, the PyTorch C++ API that the deep methods use, running experiments, the environments,
 and then the algorithms, from bandits to deep reinforcement learning. Most of the environments are
 Gymnasium's, which run on the <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a>
-server, so start it before you run the examples that use them.
+server, so start it before you run the examples that use them, for example with
+`docker run -p 8001:8001 ghcr.io/pockerman/bitrl-rest-api:1`. The examples talk to it at
+`http://0.0.0.0:8001/api/v1`.
 
 ## The basics
 

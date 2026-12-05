@@ -30,7 +30,7 @@ class RESTRLEnvClient
     ///
     /// \brief Constructor
     ///
-    explicit RESTRLEnvClient(const std::string &url = "http://0.0.0.0:8001/api",
+    explicit RESTRLEnvClient(const std::string &url = "http://0.0.0.0:8001/api/v1",
                              const bool initialize = true);
 
     ///

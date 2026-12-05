@@ -7,7 +7,7 @@ and then plays the policy it finds. The environment is the 4x4 _FrozenLake_ from
 <a href="https://gymnasium.farama.org/environments/toy_text/frozen_lake/">Gymnasium</a>, made with
 `is_slippery` set to `false`, so every action moves the agent where it was meant to. It runs on the
 <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server, which the example talks to
-over HTTP at `http://0.0.0.0:8001/api`, so start the server first.
+over HTTP at `http://0.0.0.0:8001/api/v1`, so start the server first.
 
 ## Value iteration
 

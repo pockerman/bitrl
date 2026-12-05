@@ -5,7 +5,7 @@ with double Q-learning. It has the settings of \ref bitrl_example_sarsa, \ref bi
 \ref bitrl_example_expected_sarsa, so the four can be compared. The environment is
 \ref bitrl::envs::gymnasium::CliffWorld "CliffWorld" and runs on the
 <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server, which the example talks to at
-`http://0.0.0.0:8001/api`, so start the server first.
+`http://0.0.0.0:8001/api/v1`, so start the server first.
 
 ## Double Q-learning
 

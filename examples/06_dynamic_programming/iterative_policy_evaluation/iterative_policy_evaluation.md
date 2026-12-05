@@ -7,7 +7,7 @@ of policy iteration, which \ref bitrl_example_policy_iteration completes, and va
 on the same update.
 
 The environment runs on the <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server,
-which the example talks to over HTTP at `http://0.0.0.0:8001/api`, so start the server first. The example makes
+which the example talks to over HTTP at `http://0.0.0.0:8001/api/v1`, so start the server first. The example makes
 the environment with its default options, so the lake is slippery: an action moves the agent in the intended
 direction only some of the time.
 

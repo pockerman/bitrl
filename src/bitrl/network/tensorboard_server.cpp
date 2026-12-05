@@ -11,7 +11,7 @@ namespace network
 {
 
 TensorboardServer::TensorboardServer(const std::string &api_url)
-    : api_url_(api_url), log_dir_(bitsim::consts::INVALID_STR), api_str_("/tensorboard-api")
+    : api_url_(api_url), log_dir_(bitsim::consts::INVALID_STR), api_str_("/api/v1/tensorboard-api")
 {
 }
 

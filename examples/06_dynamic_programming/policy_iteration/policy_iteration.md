@@ -3,7 +3,7 @@
 This example solves the 4x4 _FrozenLake_ environment from
 <a href="https://gymnasium.farama.org/environments/toy_text/frozen_lake/">Gymnasium</a> with policy
 iteration. The environment runs on the <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a>
-server, which the example talks to over HTTP at `http://0.0.0.0:8001/api`, so start the server first.
+server, which the example talks to over HTTP at `http://0.0.0.0:8001/api/v1`, so start the server first.
 
 Policy iteration is a dynamic programming method: it needs a model of the environment, the transition
 probabilities and rewards, which \ref bitrl::envs::gymnasium::FrozenLake "FrozenLake" provides. Starting
