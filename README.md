@@ -67,7 +67,6 @@ environments run on the <a href="https://github.com/pockerman/bitrl-rest-api">bi
 - <a href="examples/04_environments/gymnasium_part_2/gymnasium_part_2.md">Gymnasium environments (part 2)</a>
 - <a href="examples/04_environments/gymnasium_part_3/gymnasium_part_3.md">Gymnasium environments (part 3)</a>
 - <a href="examples/04_environments/gym_walk/gym_walk.md">GymWalk</a>
-- <a href="examples/04_environments/acrobot_vector_env/acrobot_vector_env.md">A vector environment: Acrobot</a>
 
 ### Algorithms
 
