@@ -32,7 +32,6 @@ void RESTRLEnvClient::init_()
     envs_["CartPole"] = "/gymnasium/cart-pole-env";
     envs_["Acrobot"] = "/gymnasium/acrobot-env";
     envs_["Pendulum"] = "/gymnasium/pendulum-env";
-    envs_["AcrobotV"] = "/gymnasium/acrobot-env/v";
     envs_["GymWalk"] = "/gdrl/gym-walk-env";
 }
 

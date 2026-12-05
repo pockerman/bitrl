@@ -41,7 +41,6 @@ Keeping what training learns, and logging how it went.
 - \ref bitrl_example_gymnasium_part_2
 - \ref bitrl_example_gymnasium_part_3
 - \ref bitrl_example_gym_walk
-- \ref bitrl_example_acrobot_vector_env
 
 ## Multi-armed bandits
 
