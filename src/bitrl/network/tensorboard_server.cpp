@@ -45,7 +45,7 @@ void TensorboardServer::close()
         return;
     }
 
-    const auto request_url = std::string(get_server_address()) + api_str_ + +"/close";
+    const auto request_url = std::string(get_server_address()) + api_str_ + "/close";
     http::Request request{request_url};
 
     using json = nlohmann::json;
@@ -64,7 +64,7 @@ void TensorboardServer::add_scalar(const std::string &tag, real_t value, uint_t 
         throw std::runtime_error("TensorboardServer is not initialized. Have you called init?");
     }
 
-    const auto request_url = std::string(get_server_address()) + api_str_ + +"/add-scalar";
+    const auto request_url = std::string(get_server_address()) + api_str_ + "/add-scalar";
     http::Request request{request_url};
 
     using json = nlohmann::json;
@@ -97,7 +97,7 @@ void TensorboardServer::add_scalars(const std::string &main_tag,
         throw std::runtime_error("TensorboardServer is not initialized. Have you called init?");
     }
 
-    const auto request_url = std::string(get_server_address()) + api_str_ + +"/add-scalars";
+    const auto request_url = std::string(get_server_address()) + api_str_ + "/add-scalars";
     http::Request request{request_url};
 
     using json = nlohmann::json;
@@ -129,7 +129,7 @@ void TensorboardServer::add_text(const std::string &tag, const std::string &text
         throw std::runtime_error("TensorboardServer is not initialized. Have you called init?");
     }
 
-    const auto request_url = std::string(get_server_address()) + api_str_ + +"/add-scalars";
+    const auto request_url = std::string(get_server_address()) + api_str_ + "/add-text";
     http::Request request{request_url};
 
     using json = nlohmann::json;
