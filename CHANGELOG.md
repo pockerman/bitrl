@@ -1,5 +1,23 @@
 # Changelog
 
+## [8.0.0](https://github.com/pockerman/bitrl/compare/v7.4.0...v8.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **envs:** AcrobotV and GymnasiumVecEnvBase are removed.
+* **envs:** AcrobotV and GymnasiumVecEnvBase are removed.
+
+### Features
+
+* evolution strategies ([#233](https://github.com/pockerman/bitrl/issues/233)) ([cee08f5](https://github.com/pockerman/bitrl/commit/cee08f50a7690b55b9c4dde1b205a432821b1207))
+
+
+### Refactoring
+
+* **envs:** remove the AcrobotV vector environment ([#235](https://github.com/pockerman/bitrl/issues/235)) ([c030e17](https://github.com/pockerman/bitrl/commit/c030e17bf007db066f26382b531f5c10943796fa))
+* **envs:** remove the AcrobotV vector environment ([#236](https://github.com/pockerman/bitrl/issues/236)) ([76f6649](https://github.com/pockerman/bitrl/commit/76f6649bf88a6a7320a296db9d35db19aca14b4c))
+
 ## [7.4.0](https://github.com/pockerman/bitrl/compare/v7.3.0...v7.4.0) (2026-11-23)
 
 
