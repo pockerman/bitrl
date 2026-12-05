@@ -4,7 +4,7 @@ This example trains an agent to balance the pole of <a href="https://gymnasium.f
 with proximal policy optimization (PPO). CartPole has two actions, push the cart left and push it right, and an
 episode ends when the pole falls over or the cart leaves the track, or after 500 steps. The environment runs on the
 <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server, which the example talks to at
-`http://0.0.0.0:8001/api`, so start the server first.
+`http://0.0.0.0:8001/api/v1`, so start the server first.
 
 | ![The greedy policy balancing the pole](ppo_cartpole.gif) |
 |:--:|

@@ -29,7 +29,7 @@
 namespace rl_example_11
 {
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 const std::string EXPERIMENT_ID = "1";
 const std::string POLICY = "policy.csv";
 

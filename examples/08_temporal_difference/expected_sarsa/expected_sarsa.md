@@ -4,7 +4,7 @@ This example trains an agent on <a href="https://gymnasium.farama.org/environmen
 from Gymnasium with expected SARSA. It has the same settings as \ref bitrl_example_sarsa, which uses SARSA, so the two can be
 compared. The environment is \ref bitrl::envs::gymnasium::CliffWorld "CliffWorld", and it runs on the
 <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server, which the example talks to over HTTP at
-`http://0.0.0.0:8001/api`, so start the server first.
+`http://0.0.0.0:8001/api/v1`, so start the server first.
 
 ## Expected SARSA
 

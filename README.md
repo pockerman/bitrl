@@ -37,6 +37,12 @@ documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/
 The examples build on each other, from the basic ideas to deep reinforcement learning, and each has a page
 that explains it. They are listed in [examples/examples.md](examples/examples.md). The Gymnasium
 environments run on the <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server.
+bitrl talks to version 1 of its API, at `http://0.0.0.0:8001/api/v1`, which every 1.x release of the
+server serves. Its Docker image runs it:
+
+```commandline
+docker run -p 8001:8001 ghcr.io/pockerman/bitrl-rest-api:1
+```
 
 ### The basics
 

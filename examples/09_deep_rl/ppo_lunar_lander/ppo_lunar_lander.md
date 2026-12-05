@@ -8,7 +8,7 @@ instead of picking one of four discrete actions. The observation has 8 numbers: 
 and angular velocity of the lander, and whether each of its legs touches the ground.
 
 The environment runs on the <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server,
-which the example talks to over HTTP at `http://0.0.0.0:8001/api`, so start the server first.
+which the example talks to over HTTP at `http://0.0.0.0:8001/api/v1`, so start the server first.
 
 ## PPO
 

@@ -13,7 +13,7 @@
 namespace rl_example_7
 {
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 const std::string SOLUTION_FILE = "policy_iteration_frozen_lake_v0.csv";
 
 using bitrl::real_t;

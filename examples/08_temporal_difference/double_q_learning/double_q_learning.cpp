@@ -29,7 +29,7 @@ using bitrl::rl::algos::td::DoubleQLearning;
 using bitrl::rl::algos::td::DoubleQLearningConfig;
 using bitrl::rl::policies::EpsilonDoubleQTableGreedyPolicy;
 
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 const std::string TABLES_FILE = "double_q_learning_cliff_walking_v1.csv";
 const std::string REWARDS_FILE = "reward_per_itr.csv";
 const std::string POLICY_FILE = "policy.csv";

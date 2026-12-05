@@ -8,7 +8,7 @@ value function of a random policy on the 4x4 _FrozenLake_ from
 Carlo.
 
 The environment runs on the <a href="https://github.com/pockerman/bitrl-rest-api">bitrl-rest-api</a> server,
-which the example talks to over HTTP at `http://0.0.0.0:8001/api`, so start the server first. It is made with
+which the example talks to over HTTP at `http://0.0.0.0:8001/api/v1`, so start the server first. It is made with
 its default options, so the lake is slippery.
 
 ## First visit Monte Carlo

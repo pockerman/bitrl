@@ -10,7 +10,7 @@
 namespace box2d_example
 {
 using namespace bitsim;
-const std::string SERVER_URL = "http://0.0.0.0:8001/api";
+const std::string SERVER_URL = "http://0.0.0.0:8001/api/v1";
 using bitrl::envs::gymnasium::LunarLanderContinuousEnv;
 using bitrl::envs::gymnasium::LunarLanderDiscreteEnv;
 using bitsim::real_t;
