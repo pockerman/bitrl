@@ -18,6 +18,8 @@ namespace envs
 /// at each time. For example consider the FrozenLake environment
 /// then both the state and the action spaces are ScalarDiscreteSpace
 ///
+/// The space holds the integers in [s, e): e - s values, from s to e - 1.
+///
 template <uint_t s, uint_t e> struct ScalarDiscreteSpace
 {
 
@@ -39,6 +41,7 @@ template <uint_t s, uint_t e> struct ScalarDiscreteSpace
 
     ///
     /// \brief sample
+    /// \param use_end Whether e, which is not in the space, can be sampled too
     /// \return
     ///
     static space_item_type sample(bool use_end);

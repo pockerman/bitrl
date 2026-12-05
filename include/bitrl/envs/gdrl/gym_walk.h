@@ -39,13 +39,13 @@ namespace envs::gdrl
  * GymWalk. Interface for the GymWalk environment
  */
 template <uint_t state_size>
-class GymWalk final : public EnvBase<TimeStep<uint_t>, ScalarDiscreteEnv<state_size, 1, 0, 0>>
+class GymWalk final : public EnvBase<TimeStep<uint_t>, ScalarDiscreteEnv<state_size, 2, 0, 0>>
 {
   public:
     static const std::string name;
     static const std::string URI;
 
-    typedef EnvBase<TimeStep<uint_t>, ScalarDiscreteEnv<state_size, 1, 0, 0>> base_type;
+    typedef EnvBase<TimeStep<uint_t>, ScalarDiscreteEnv<state_size, 2, 0, 0>> base_type;
     typedef typename base_type::time_step_type time_step_type;
     typedef typename base_type::state_space_type state_space_type;
     typedef typename base_type::action_space_type action_space_type;
@@ -66,7 +66,7 @@ class GymWalk final : public EnvBase<TimeStep<uint_t>, ScalarDiscreteEnv<state_s
     virtual time_step_type step(const action_type &action) override final;
     virtual time_step_type reset() override final;
     uint_t n_states() const noexcept { return state_space_type::size; }
-    uint_t n_actions() const noexcept { return action_space_type::size + 1; }
+    uint_t n_actions() const noexcept { return action_space_type::size; }
     dynamics_t p(uint_t sidx, uint_t aidx) const;
 
     /**
