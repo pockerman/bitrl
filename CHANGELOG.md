@@ -1,5 +1,21 @@
 # Changelog
 
+## [9.0.0](https://github.com/pockerman/bitrl/compare/v8.0.1...v9.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **network:** bitrl needs bitrl-rest-api 1.x. Code that passes the old URL, http://<host>:8001/api, to RESTRLEnvClient must pass .../api/v1.
+
+### Features
+
+* **network:** talk to bitrl-rest-api v1, at /api/v1 ([#239](https://github.com/pockerman/bitrl/issues/239)) ([f639f49](https://github.com/pockerman/bitrl/commit/f639f49cdd9ed71e1c8f3326ee5e27433dc1fe04))
+
+
+### Bug Fixes
+
+* **network:** TensorboardServer::add_text posts to /add-text ([#240](https://github.com/pockerman/bitrl/issues/240)) ([1b8dfc4](https://github.com/pockerman/bitrl/commit/1b8dfc4f9c5890b7c5c9513ca66ba22cc6bfe92a))
+
 ## [8.0.1](https://github.com/pockerman/bitrl/compare/v8.0.0...v8.0.1) (2026-12-05)
 
 
