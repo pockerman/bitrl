@@ -43,21 +43,23 @@ struct ScalarDiscreteEnv
     static constexpr uint_t ACTION_SPACE_SIZE = action_space::size;
 
     ///
-    /// \brief sample
-    /// \return
+    /// \brief A random action, in [action_start, action_end)
     ///
-    static action_type sample_action() { return action_space::sample(true); }
+    static action_type sample_action() { return action_space::sample(false); }
 
     ///
-    /// \brief sample
-    /// \param seed
-    /// \return
+    /// \brief A random action, in [action_start, action_end)
+    /// \param seed The seed of the random engine
     ///
-    static action_type sample_action(uint_t seed) { return action_space::sample(seed, true); }
+    static action_type sample_action(uint_t seed) { return action_space::sample(seed, false); }
 
+    ///
+    /// \brief size random actions, each in [action_start, action_end)
+    /// \param seed The seed of the random engine
+    ///
     static std::vector<action_type> sample_action(uint_t seed, uint_t size)
     {
-        return action_space::sample(seed, size, true);
+        return action_space::sample(seed, size, false);
     }
 };
 
@@ -94,10 +96,9 @@ struct ContinuousVectorStateDiscreteActionEnv
     static constexpr uint_t ACTION_SPACE_SIZE = action_space::size;
 
     ///
-    /// \brief sample
-    /// \return
+    /// \brief A random action, in [action_start, action_end)
     ///
-    static action_type sample_action() { return action_space::sample(); }
+    static action_type sample_action() { return action_space::sample(false); }
 };
 
 template <uint_t StateSpaceSize, uint_t ActionSpaceSize, typename StateSpaceItemType = real_t,
