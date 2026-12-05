@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.0.1](https://github.com/pockerman/bitrl/compare/v8.0.0...v8.0.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **envs:** sample only the actions an environment has ([#237](https://github.com/pockerman/bitrl/issues/237)) ([ad598b7](https://github.com/pockerman/bitrl/commit/ad598b79b944d18539990be42dea6cac45c47c50))
+
 ## [8.0.0](https://github.com/pockerman/bitrl/compare/v7.4.0...v8.0.0) (2026-12-05)
 
 
