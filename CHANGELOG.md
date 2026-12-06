@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.0.1](https://github.com/pockerman/bitrl/compare/v9.0.0...v9.0.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **pg:** PPOSolver clips gradients and records the critic loss ([#242](https://github.com/pockerman/bitrl/issues/242)) ([21a883c](https://github.com/pockerman/bitrl/commit/21a883c3608d3137d87bda683569998df4e2eadd))
+
 ## [9.0.0](https://github.com/pockerman/bitrl/compare/v8.0.1...v9.0.0) (2026-12-05)
 
 
