@@ -23,6 +23,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -206,10 +207,23 @@ TORCH_MODULE(CriticNet);
 
 } // namespace rl_example_11
 
-int main()
+int main(int argc, char **argv)
 {
 
+    // --clip-critic clips the critic's gradient norm too; it does not help on LunarLander,
+    // see the page of the example
+    bool clip_critic = false;
+    for (int i = 1; i < argc; ++i)
+    {
+        if (std::string(argv[i]) == "--clip-critic")
+        {
+            clip_critic = true;
+        }
+    }
+
     BITRL_LOG_INFO << "Starting agent training";
+    BITRL_LOG_INFO << "Clipping the gradient norm of the actor"
+                   << (clip_critic ? " and of the critic" : " only");
     using namespace rl_example_11;
 
     try
@@ -241,9 +255,11 @@ int main()
         ppo_config.gamma = 0.99;
         ppo_config.n_episodes = N_EPISODES;
         ppo_config.device_type = DeviceType::CPU;
-        // clip the norm of the actor's gradient; the critic's is not clipped
+        // clip the norm of the actor's gradient, and the critic's with --clip-critic
         ppo_config.clip_policy_grad = true;
         ppo_config.max_grad_norm_policy = 0.5;
+        ppo_config.clip_critic_grad = clip_critic;
+        ppo_config.max_grad_norm_critic = 0.5;
 
         ActorNet policy;
         CriticNet critic;
