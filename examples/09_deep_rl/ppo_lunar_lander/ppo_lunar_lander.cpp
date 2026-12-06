@@ -56,6 +56,22 @@ const uint_t L3 = 64;
 constexpr real_t LEARNING_RATE = 3.0e-4;
 const auto N_EPISODES = 2000;
 
+/// The log probability of an action squashed into [-1, 1] with tanh, when the
+/// action before the squashing was drawn from dist: the log probability of the
+/// unsquashed action, recovered with atanh, corrected for the squashing. The
+/// action is clamped away from -1 and 1, where atanh is infinite. act and
+/// evaluate both use this, so the log probability PPO stores when it collects
+/// an action is the one it computes for it when it updates: had act used the
+/// sample itself, every sample beyond atanh(1 - 1e-6) = 7.25 in float32 would
+/// come back as 7.25, and the ratio would be off before any update, by an
+/// amount that grows as the standard deviation shrinks
+torch_tensor_t squashed_log_prob(TorchNormalDist &dist, const torch_tensor_t &action)
+{
+    const auto squashed = action.clamp(-1.0 + 1e-6, 1.0 - 1e-6);
+    const auto raw = torch::atanh(squashed);
+    return dist.log_prob(raw).sum(-1) - torch::log(1 - squashed.pow(2) + 1e-6).sum(-1);
+}
+
 // create the Action network
 class ActorNetImpl : public torch::nn::Module
 {
@@ -106,16 +122,13 @@ std::tuple<std::vector<real_t>, torch_tensor_t> ActorNetImpl::act(const StateTp 
 
     auto dist = TorchNormalDist(mean, std);
 
-    // sample an action
-    auto raw_action = dist.sample();
-    auto action = torch::tanh(raw_action);
+    // sample an action and squash it into [-1, 1]
+    auto action = torch::tanh(dist.sample());
 
-    auto log_prob =
-        -0.5 * (((raw_action - mean) / (std + 1e-8)).pow(2) + 2 * log_std + std::log(2 * M_PI));
-    log_prob = log_prob.sum(-1); // sum over action dims
-
-    auto log_det_jacobian = torch::log(1 - action.pow(2) + 1e-6).sum(-1);
-    auto corrected_log_prob = log_prob - log_det_jacobian;
+    // the log probability of the squashed action, computed the same way
+    // evaluate computes it in the PPO update, so that before any update
+    // the ratio of the new and the old probability is exactly 1
+    auto corrected_log_prob = squashed_log_prob(dist, action);
 
     auto clamped_action = TorchAdaptor::to_vector<real_t>(action.to(torch::kDouble));
     return {clamped_action, corrected_log_prob};
@@ -142,11 +155,8 @@ ActorNetImpl::evaluate(torch_tensor_t states, torch_tensor_t actions)
     auto dist = TorchNormalDist(mean, torch::exp(log_std));
 
     // act squashed the sampled action into [-1, 1] with tanh, and corrected its
-    // log probability for that; do the same for the stored actions: undo the
-    // tanh to get the sample, and correct its log probability the same way
-    const auto squashed = actions.clamp(-1.0 + 1e-6, 1.0 - 1e-6);
-    const auto raw = torch::atanh(squashed);
-    auto log_probs = dist.log_prob(raw).sum(-1) - torch::log(1 - squashed.pow(2) + 1e-6).sum(-1);
+    // log probability for that; use the same function on the stored actions
+    auto log_probs = squashed_log_prob(dist, actions);
     auto entropy = dist.entropy().sum(-1).mean();
     return {log_probs, entropy, mean};
 }
@@ -231,6 +241,9 @@ int main()
         ppo_config.gamma = 0.99;
         ppo_config.n_episodes = N_EPISODES;
         ppo_config.device_type = DeviceType::CPU;
+        // clip the norm of the actor's gradient; the critic's is not clipped
+        ppo_config.clip_policy_grad = true;
+        ppo_config.max_grad_norm_policy = 0.5;
 
         ActorNet policy;
         CriticNet critic;
@@ -330,7 +343,7 @@ int main()
         critic_csv_writer.open();
 
         episode_counter = 0;
-        for (uint_t i = 0; i < policy_loss_vals.size(); ++i)
+        for (uint_t i = 0; i < critic_loss_vals.size(); ++i)
         {
             std::tuple<uint_t, real_t> row = {episode_counter++, critic_loss_vals[i]};
             critic_csv_writer.write_row(row);
