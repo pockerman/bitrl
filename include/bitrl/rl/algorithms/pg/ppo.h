@@ -202,6 +202,7 @@ PPOSolver<EnvType, PolicyType, CriticType>::train_with_batch_(experience_buffer_
     }
 
     std::vector<real_t> loss_vals(this->config_.max_passes_over_batch, 0.0);
+    std::vector<real_t> critic_loss_vals(this->config_.max_passes_over_batch, 0.0);
     for (uint_t p = 0; p < this->config_.max_passes_over_batch; ++p)
     {
         auto [new_log_probs, entropy, _] =
@@ -223,6 +224,22 @@ PPOSolver<EnvType, PolicyType, CriticType>::train_with_batch_(experience_buffer_
         this->critic_optimizer_->zero_grad();
         total_loss.backward();
         loss_vals[p] = total_loss.item().template to<real_t>();
+        critic_loss_vals[p] = critic_loss.item().template to<real_t>();
+
+        // clip after backward, so that the gradients clipped are the ones
+        // the optimizers are about to apply
+        if (this->config_.clip_policy_grad)
+        {
+            torch::nn::utils::clip_grad_norm_(this->policy_->parameters(),
+                                              this->config_.max_grad_norm_policy);
+        }
+
+        if (this->config_.clip_critic_grad)
+        {
+            torch::nn::utils::clip_grad_norm_(this->critic_->parameters(),
+                                              this->config_.max_grad_norm_critic);
+        }
+
         this->policy_optimizer_->step();
         this->critic_optimizer_->step();
     }
@@ -231,6 +248,7 @@ PPOSolver<EnvType, PolicyType, CriticType>::train_with_batch_(experience_buffer_
     auto R = bitrl::maths::sum(rewards_batch);
     auto avg_loss = bitrl::maths::mean(loss_vals);
     this->monitor_.policy_loss_values.push_back(avg_loss);
+    this->monitor_.critic_loss_values.push_back(bitrl::maths::mean(critic_loss_vals));
     this->monitor_.rewards.push_back(R);
 #ifdef BITRL_DEBUG
     BITRL_LOG_INFO << "PPO: Done...: ";
