@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.1.0](https://github.com/pockerman/bitrl/compare/v9.0.1...v9.1.0) (2026-12-06)
+
+
+### Features
+
+* **examples:** ppo_lunar_lander --clip-critic clips the critic's gradient ([#244](https://github.com/pockerman/bitrl/issues/244)) ([2fed9ea](https://github.com/pockerman/bitrl/commit/2fed9ea029ce5c22a94f717b8ef2f16db3a0b582))
+
 ## [9.0.1](https://github.com/pockerman/bitrl/compare/v9.0.0...v9.0.1) (2026-12-06)
 
 
