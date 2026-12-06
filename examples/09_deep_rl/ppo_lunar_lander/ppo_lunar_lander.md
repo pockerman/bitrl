@@ -42,8 +42,9 @@ units and one output, the value of the state.
 
 \ref bitrl::rl::algos::pg::PPOSolver "PPOSolver" trains both with Adam and a learning rate of \f$3 \cdot 10^{-4}\f$,
 on the CPU, with \f$\gamma = 0.99\f$, a clip \f$\epsilon\f$ of 0.2, 4 passes over each episode and normalised
-advantages. It clips the norm of the actor's gradient to 0.5 before every step; the critic's gradient is not
-clipped. The example trains for 2000 episodes of at most 1000 steps, the limit of Gymnasium's LunarLander;
+advantages. It clips the norm of the actor's gradient to 0.5 before every step; with `--clip-critic` it clips the
+critic's to 0.5 as well, which on LunarLander makes the result much worse, as the section *Clipping the critic too*
+below shows. The example trains for 2000 episodes of at most 1000 steps, the limit of Gymnasium's LunarLander;
 every episode starts from the next seed, so from a different terrain and push.
 
 ## The learned policy
@@ -69,6 +70,44 @@ seed, so another seed may do worse. The GIF is landing 0:
 @code{.sh}
 python examples/tools/episode_gif.py --env LunarLanderContinuous-v3 --actions episode_0.csv --max-steps 1000 --fps 50 --out ppo_lunar_lander.gif
 @endcode
+
+## Clipping the critic too
+
+`PPOConfig` can clip the critic's gradient as well as the actor's, with `clip_critic_grad` and
+`max_grad_norm_critic`. It is an option because it helps on some problems and hurts on others, and LunarLander is one
+it hurts. Run the example with `--clip-critic` to clip both to 0.5:
+
+@code{.sh}
+./ppo_lunar_lander                  # clip the actor's gradient only: the results above
+./ppo_lunar_lander --clip-critic    # clip the critic's gradient too
+@endcode
+
+The two runs, side by side, with the same seed and everything else the same. The training columns are means over
+200 episodes at a time:
+
+| Episodes | 0–199 | 200–399 | 400–599 | 600–799 | 800–999 | 1000–1199 | 1200–1399 | 1400–1599 | 1600–1799 | 1800–1999 |
+| -------- | ----- | ------- | ------- | ------- | ------- | --------- | --------- | --------- | --------- | --------- |
+| Return, actor only | -133 | -24 | -21 | -14 | 41 | 144 | 152 | 153 | 156 | 153 |
+| Return, actor and critic | -170 | -29 | 53 | 81 | 122 | 106 | 80 | 107 | 43 | 6 |
+| Steps, actor only | 307 | 569 | 966 | 972 | 953 | 900 | 966 | 891 | 927 | 845 |
+| Steps, actor and critic | 389 | 494 | 698 | 607 | 722 | 587 | 416 | 589 | 223 | 99 |
+| Critic loss, actor only | 4707 | 1004 | 418 | 178 | 197 | 329 | 168 | 374 | 304 | 510 |
+| Critic loss, actor and critic | 8886 | 856 | 990 | 1437 | 1009 | 1704 | 1841 | 1279 | 992 | 471 |
+
+| Greedy landing | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Mean |
+| -------------- | - | - | - | - | - | - | - | - | - | - | ---- |
+| Actor only | 217 | 235 | 232 | 216 | 296 | 256 | 250 | 250 | 150 | 219 | **232** |
+| Actor and critic | -66 | -16 | -18 | -13 | -70 | 0 | -64 | -21 | -8 | -24 | **-30** |
+
+With the critic clipped, the agent learns faster at first, peaks around episode 1000, then falls apart: by the end
+its episodes last about 100 steps, and every greedy landing crashes within 54 to 95 steps. Nothing overflows; the
+log and the files have no NaN or infinite values. The critic's loss tells why. LunarLander's returns are in the
+hundreds, so the critic's loss, and its gradient, are large; a norm of 0.5 cuts each of its steps so short that it
+falls behind the returns, and its loss stays 3 to 10 times higher than in the run without the clip. A critic that is
+wrong gives wrong advantages, and those eventually steer the actor to a worse policy. Clipping the critic suits
+problems whose returns, and so whose value targets, are small, or a larger `max_grad_norm_critic` that only cuts off
+rare spikes; scaling the returns before the critic learns them is the other way round it. Like the results above,
+these are single runs with one seed.
 
 ## What it writes
 
