@@ -107,7 +107,10 @@ class MultiAgentGridWorld final : public MultiAgentEnvBase<uint_t, uint_t>
 
     uint_t n_actions() const noexcept { return N_ACTIONS; }
 
-    GridObservation observation_type() const noexcept { return observation_; }
+    ///
+    /// \brief What each agent observes
+    ///
+    GridObservation grid_observation() const noexcept { return observation_; }
 
     ///
     /// \brief Whether a cell is inside the map and not a wall

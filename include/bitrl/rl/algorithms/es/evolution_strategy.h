@@ -63,10 +63,10 @@ class PortableNormal
 struct GenerationResult
 {
     uint_t generation{0};
-    real_t mean_fitness{0.0};    ///< over the 2 * n_pairs perturbed parameters
+    real_t mean_fitness{0.0}; ///< over the 2 * n_pairs perturbed parameters
     real_t max_fitness{0.0};
     real_t min_fitness{0.0};
-    real_t gradient_norm{0.0};   ///< of the estimated gradient, before Adam
+    real_t gradient_norm{0.0}; ///< of the estimated gradient, before Adam
 };
 
 ///
@@ -224,7 +224,8 @@ void EvolutionStrategy::evaluate_(const fitness_type &fitness, Mine mine,
 inline GenerationResult EvolutionStrategy::step(const fitness_type &fitness,
                                                 bitsim::utils::concurrency::ThreadPool &pool)
 {
-    evaluate_(fitness, [](uint_t) { return true; }, pool);
+    evaluate_(
+        fitness, [](uint_t) { return true; }, pool);
     return update_();
 }
 
@@ -235,7 +236,8 @@ inline GenerationResult EvolutionStrategy::step(const fitness_type &fitness,
     const uint_t rank = communicator.rank();
     const uint_t world = communicator.world_size();
     auto mine = [world](uint_t k, uint_t r) { return k % world == r; };
-    evaluate_(fitness, [&](uint_t k) { return mine(k, rank); }, pool);
+    evaluate_(
+        fitness, [&](uint_t k) { return mine(k, rank); }, pool);
 
     // send only this rank's fitnesses, in the order of the pairs, and put every rank's back
     std::vector<real_t> own;
@@ -336,8 +338,8 @@ inline GenerationResult EvolutionStrategy::update_()
     {
         m_[j] = config_.beta1 * m_[j] + (1.0 - config_.beta1) * g[j];
         v_[j] = config_.beta2 * v_[j] + (1.0 - config_.beta2) * g[j] * g[j];
-        theta_[j] += config_.learning_rate * (m_[j] / c1) /
-                     (std::sqrt(v_[j] / c2) + config_.adam_epsilon);
+        theta_[j] +=
+            config_.learning_rate * (m_[j] / c1) / (std::sqrt(v_[j] / c2) + config_.adam_epsilon);
     }
     ++generation_;
     return result;
