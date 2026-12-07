@@ -42,8 +42,9 @@ real_t fitness(const std::vector<real_t> &p, uint_t g, uint_t k)
 {
     CartPoleSwingUp env;
     env.make("v1", {{"max_steps", MAX_STEPS}}, {});
-    auto act = [&p](const std::vector<real_t> &o)
-    { return NET.act_continuous(p, {o[0] / 2.4, o[1] / 3.0, o[2], o[3], o[4] / 10.0}, 10.0); };
+    auto act = [&p](const std::vector<real_t> &o) {
+        return NET.act_continuous(p, {o[0] / 2.4, o[1] / 3.0, o[2], o[3], o[4] / 10.0}, 10.0);
+    };
     return episode_return(env, act, task_seed(g, k), MAX_STEPS);
 }
 

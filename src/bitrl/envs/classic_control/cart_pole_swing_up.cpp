@@ -97,9 +97,9 @@ CartPoleSwingUp::time_step_type CartPoleSwingUp::step(const action_type &action)
     const real_t reward =
         off ? -off_track_penalty_ : 0.5 * (1.0 + std::cos(x[2])) - 0.02 * x[0] * x[0];
     const bool upright = std::abs(angle()) < UPRIGHT;
-    this->get_current_time_step_() = time_step_type(
-        off || truncated ? TimeStepTp::LAST : TimeStepTp::MID, reward, observe_(), 1.0,
-        {{"truncated", std::any(truncated)}, {"upright", std::any(upright)}});
+    this->get_current_time_step_() =
+        time_step_type(off || truncated ? TimeStepTp::LAST : TimeStepTp::MID, reward, observe_(),
+                       1.0, {{"truncated", std::any(truncated)}, {"upright", std::any(upright)}});
     return this->get_current_time_step_();
 }
 
