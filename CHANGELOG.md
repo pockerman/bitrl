@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.1.1](https://github.com/pockerman/bitrl/compare/v9.1.0...v9.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* build with GCC 13 and format the evolution-strategy files ([#247](https://github.com/pockerman/bitrl/issues/247)) ([2f2fb31](https://github.com/pockerman/bitrl/commit/2f2fb3194037921238a1971bec4f4f91c52f30b2))
+
 ## [9.1.0](https://github.com/pockerman/bitrl/compare/v9.0.1...v9.1.0) (2026-12-06)
 
 
