@@ -1,7 +1,7 @@
 #include "bitrl/envs/connect2/connect2_env.h"
 #include "bitsim/bitsim_consts.h"
 #include "bitsim/bitsim_types.h"
-#include "bitsim/utils/io/io_utils.h"
+#include "bitsim/utils/io/print_utils.h"
 
 #include <any>
 #include <ios>
@@ -37,12 +37,14 @@ int main()
 
     std::cout << "Acting on the environment... " << std::endl;
     time_step = env.step(0);
-    std::cout << "Observation vector..." << time_step.observation() << std::endl;
+    std::cout << "Observation vector...";
+    bitsim::utils::io::print_vector(std::cout, time_step.observation());
 
     // what are the valid moves remaining?
     auto val_moves = time_step.template get_extra<std::vector<bitsim::uint_t>>("valid_moves");
 
-    std::cout << "Valid moves remaining..." << val_moves << std::endl;
+    std::cout << "Valid moves remaining...";
+    bitsim::utils::io::print_vector(std::cout, val_moves);
 
     try
     {

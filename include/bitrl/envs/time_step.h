@@ -3,7 +3,7 @@
 
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/envs/time_step_type.h"
-#include "bitsim/utils/io/io_utils.h"
+#include "bitsim/utils/io/print_utils.h"
 
 #include <any>
 #include <ostream>
