@@ -280,7 +280,7 @@ std::ostream &operator<<(std::ostream &out, const TimeStep<std::vector<T>> &step
     auto obs = step.observation();
 
     out << "Observation...";
-    bitsim::utils::io::print_vector(out, obs);
+    bitsim::utils::io::write_vector(out, obs);
 
     out << "Discount..... " << step.discount() << std::endl;
     return out;

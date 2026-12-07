@@ -38,13 +38,13 @@ int main()
     std::cout << "Acting on the environment... " << std::endl;
     time_step = env.step(0);
     std::cout << "Observation vector...";
-    bitsim::utils::io::print_vector(std::cout, time_step.observation());
+    bitsim::utils::io::write_vector(std::cout, time_step.observation());
 
     // what are the valid moves remaining?
     auto val_moves = time_step.template get_extra<std::vector<bitsim::uint_t>>("valid_moves");
 
     std::cout << "Valid moves remaining...";
-    bitsim::utils::io::print_vector(std::cout, val_moves);
+    bitsim::utils::io::write_vector(std::cout, val_moves);
 
     try
     {
