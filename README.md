@@ -1,4 +1,4 @@
-[![Release](https://github.com/pockerman/bitrl/actions/workflows/release.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/release.yml)
+[![Build bitrl](https://github.com/pockerman/bitrl/actions/workflows/build.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/build.yml) [![Release](https://github.com/pockerman/bitrl/actions/workflows/release.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/release.yml)
 
 # bitrl
 
