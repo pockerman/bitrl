@@ -1,3 +1,5 @@
+[![Release](https://github.com/pockerman/bitrl/actions/workflows/release.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/release.yml)
+
 # bitrl
 
 _bitrl_ is a C++20 library for reinforcement learning. It has environments, among them grid worlds,
