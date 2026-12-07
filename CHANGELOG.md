@@ -1,5 +1,16 @@
 # Changelog
 
+## [10.0.0](https://github.com/pockerman/bitrl/compare/v9.1.1...v10.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* bitrl needs bitsim 6.
+
+### Refactoring
+
+* define the RL types in bitrl and require bitsim 6 ([#249](https://github.com/pockerman/bitrl/issues/249)) ([ef064f2](https://github.com/pockerman/bitrl/commit/ef064f21a057c8d56246ad5d07b01b67d195d8e2))
+
 ## [9.1.1](https://github.com/pockerman/bitrl/compare/v9.1.0...v9.1.1) (2026-12-07)
 
 
