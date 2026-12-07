@@ -1,5 +1,16 @@
 # Changelog
 
+## [11.0.0](https://github.com/pockerman/bitrl/compare/v10.0.0...v11.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* bitrl needs bitsim 6.
+
+### Refactoring
+
+* print with bitsim's print_utils.h ([#251](https://github.com/pockerman/bitrl/issues/251)) ([ec48f32](https://github.com/pockerman/bitrl/commit/ec48f326be9ee863a2ed17038b2096a03995667f))
+
 ## [10.0.0](https://github.com/pockerman/bitrl/compare/v9.1.1...v10.0.0) (2026-12-07)
 
 
