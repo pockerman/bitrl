@@ -59,7 +59,7 @@ using bitsim::DynVec;
 ///
 /// Float type vector
 ///
-using bitsim::FloatVec;
+using FloatVec = DynVec<float_t>;
 
 ///
 /// Real type vector
@@ -72,9 +72,36 @@ using bitsim::RealVec;
 using bitsim::Null;
 
 ///
-/// \brief Device type
+/// \brief A range of integer values in [s, e]
 ///
-using bitsim::DeviceType;
+template <uint_t s, uint_t e> struct IntegralRange
+{
+    using value_type = uint_t;
+    static constexpr uint_t S = s;
+    static constexpr uint_t E = e;
+    static constexpr uint_t size = e - s;
+};
+
+///
+/// \brief A range of double precision floating point values in [s, e]
+///
+template <real_t s, real_t e> struct RealRange
+{
+    using value_type = real_t;
+    static constexpr real_t S = s;
+    static constexpr real_t E = e;
+    static constexpr real_t size = e - s;
+};
+
+///
+/// \brief The device a tensor lives on
+///
+enum class DeviceType
+{
+    INVALID_TYPE = 0,
+    CPU = 1,
+    GPU = 2
+};
 
 #ifdef USE_PYTORCH
 ///
