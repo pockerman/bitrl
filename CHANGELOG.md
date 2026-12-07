@@ -1,5 +1,16 @@
 # Changelog
 
+## [12.0.0](https://github.com/pockerman/bitrl/compare/v11.0.1...v12.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* bitrl needs bitsim 8.
+
+### Refactoring
+
+* write_vector, bitsim 8, and markov_chain's own show_transitions ([#255](https://github.com/pockerman/bitrl/issues/255)) ([0d0b84f](https://github.com/pockerman/bitrl/commit/0d0b84f598526453191a77cf89738c23f65d618d))
+
 ## [11.0.1](https://github.com/pockerman/bitrl/compare/v11.0.0...v11.0.1) (2026-12-07)
 
 
