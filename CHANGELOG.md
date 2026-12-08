@@ -1,5 +1,12 @@
 # Changelog
 
+## [12.0.1](https://github.com/pockerman/bitrl/compare/v12.0.0...v12.0.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **build:** require bitsim 9 ([#257](https://github.com/pockerman/bitrl/issues/257)) ([c69d07c](https://github.com/pockerman/bitrl/commit/c69d07c010563fffcecee7549d46fb24034adb6f))
+
 ## [12.0.0](https://github.com/pockerman/bitrl/compare/v11.0.1...v12.0.0) (2026-12-07)
 
 
