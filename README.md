@@ -1,6 +1,11 @@
-[![Build bitrl](https://github.com/pockerman/bitrl/actions/workflows/build.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/build.yml) [![Release](https://github.com/pockerman/bitrl/actions/workflows/release.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/release.yml)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/bitrl_logo_dark.svg">
+    <img src="images/bitrl_logo.svg" alt="bitrl" width="380">
+  </picture>
+</p>
 
-# bitrl
+[![Build bitrl](https://github.com/pockerman/bitrl/actions/workflows/build.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/build.yml) [![Release](https://github.com/pockerman/bitrl/actions/workflows/release.yml/badge.svg)](https://github.com/pockerman/bitrl/actions/workflows/release.yml)
 
 _bitrl_ is a C++20 library for reinforcement learning. It has environments, among them grid worlds,
 Connect2, multi-armed bandits, robots simulated in Chrono, and Gymnasium's environments over a REST API,
