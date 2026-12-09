@@ -1,5 +1,12 @@
 # Changelog
 
+## [12.0.3](https://github.com/pockerman/bitrl/compare/v12.0.2...v12.0.3) (2026-12-09)
+
+
+### Documentation
+
+* add the bitrl logo ([#261](https://github.com/pockerman/bitrl/issues/261)) ([b6e192f](https://github.com/pockerman/bitrl/commit/b6e192f9efccc33ebec408ea2378d3eb9d69ed91))
+
 ## [12.0.2](https://github.com/pockerman/bitrl/compare/v12.0.1...v12.0.2) (2026-12-08)
 
 
