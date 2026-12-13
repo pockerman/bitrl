@@ -7,6 +7,11 @@
 
 * require bitsim 12, and run the examples' smoke tests ([#263](https://github.com/pockerman/bitrl/issues/263))
 
+### Features
+
+* partially observable environments and observation wrappers ([#264](https://github.com/pockerman/bitrl/issues/264)) ([8f17d55](https://github.com/pockerman/bitrl/commit/8f17d5503bf08588d90c7bafb75164b378641272))
+
+
 ### Build
 
 * require bitsim 12, and run the examples' smoke tests ([#263](https://github.com/pockerman/bitrl/issues/263)) ([119c3a6](https://github.com/pockerman/bitrl/commit/119c3a6ef039b1c5cdd6b0a9ce5c5445af4e9817))
