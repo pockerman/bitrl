@@ -36,7 +36,7 @@ documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/
 | Multi-agent | environments where agents act at once, a trainer, and independent Q-learning; every agent in a process or machine of its own, over MQTT |
 | Policy gradients | REINFORCE, with and without a baseline, A2C, PPO, PPO from several episodes at once, played by copies of the environment on threads, and PPO over several processes or machines that average their gradients |
 | Evolution strategies | the evolution strategy of Salimans et al., with antithetic pairs, rank shaping and Adam, its episodes on threads or over processes and machines that exchange only the returns; a small network that needs no libtorch |
-| Partial observability | wrappers that hide components of an observation, add noise to it, give the last few observations or make them one-hot, and the hidden state for checking an agent; Tiger, the T-maze and a hallway maze, with their models; a Bayes belief, QMDP and point-based value iteration; POMCP, which needs only a simulator |
+| Partial observability | wrappers that hide components of an observation, add noise to it, give the last few observations or make them one-hot, and the hidden state for checking an agent; Tiger, the T-maze and a hallway maze, with their models; a Bayes belief, QMDP and point-based value iteration; POMCP, which needs only a simulator; PPO with a recurrent policy, a GRU or an LSTM |
 | Policies | epsilon-greedy with decay, soft-max, greedy and uniform tabular policies |
 | Tools | experience replay buffers, trainers, parallel runs on bitsim's thread pool, policies saved to and loaded from files, Tensorboard logging, PyTorch distributions and optimizers |
 
@@ -178,6 +178,7 @@ These need _bitsim_ built with Chrono.
   </tr>
   <tr>
     <td width="50%" align="center"><a href="examples/14_partial_observability/pomcp/pomcp.md"><img src="examples/14_partial_observability/pomcp/pomcp.gif" alt="PBVI and POMCP in the same maze: POMCP's belief, 1000 particles, follows PBVI's Bayes belief"></a><br>Planning by simulation: POMCP, with a belief of particles and no model</td>
+    <td width="50%" align="center"><a href="examples/14_partial_observability/recurrent_ppo/recurrent_ppo.md"><img src="examples/14_partial_observability/recurrent_ppo/recurrent_ppo.gif" alt="A feed-forward network that sees only the positions lets the pole fall; a GRU that sees the same balances it"></a><br>A memory that is learned: PPO with a GRU balances CartPole from the positions alone</td>
   </tr>
 </table>
 
