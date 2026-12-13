@@ -18,7 +18,7 @@ using bitrl::uint_t;
 // create transition matrix
 DynMat<real_t> create_transition_matrix() { return DynMat<real_t>({{0.9, 0.1}, {0.5, 0.5}}); }
 
-// create transition matrix
+// the transition matrix to the given power
 DynMat<real_t> compute_matrix_power(const DynMat<real_t> &mat, uint_t power)
 {
 
@@ -53,13 +53,13 @@ int main()
     show_transitions(t_3);
 
     std::cout << "After 50 steps..." << std::endl;
-    // after 3 steps
+    // after 50 steps
     auto t_50 = compute_matrix_power(transition, 50);
     show_transitions(t_50);
 
     std::cout << "After 100 steps..." << std::endl;
 
-    // after 3 steps
+    // after 100 steps
     auto t_100 = compute_matrix_power(transition, 100);
     show_transitions(t_100);
 
@@ -71,18 +71,19 @@ int main()
     // We can calculate the probability of being
     // in a specific state after k iterations multiplying
     // the initial distribution and the transition matrix: v⋅Tk.
+    // v1 is a row vector, so v1 * t_3 is that product
 
-    std::cout << "v_3=" << v1.transpose() * t_3 << std::endl;
-    std::cout << "v_50=" << v1.transpose() * t_50 << std::endl;
-    std::cout << "v_100=" << v1.transpose() * t_100 << std::endl;
+    std::cout << "v_3=" << v1 * t_3 << std::endl;
+    std::cout << "v_50=" << v1 * t_50 << std::endl;
+    std::cout << "v_100=" << v1 * t_100 << std::endl;
 
     // initial vector
     v1[0] = 0.5;
     v1[1] = 0.5;
 
-    std::cout << "v_3=" << v1.transpose() * t_3 << std::endl;
-    std::cout << "v_50=" << v1.transpose() * t_50 << std::endl;
-    std::cout << "v_100=" << v1.transpose() * t_100 << std::endl;
+    std::cout << "v_3=" << v1 * t_3 << std::endl;
+    std::cout << "v_50=" << v1 * t_50 << std::endl;
+    std::cout << "v_100=" << v1 * t_100 << std::endl;
 
     return 0;
 }

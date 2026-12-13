@@ -61,7 +61,7 @@ ENDIF()
 
 # bitsim brings Boost, Eigen and, depending on how it was built, Chrono,
 # OpenCV and MQTT. bitsim_WITH_* say which.
-FIND_PACKAGE(bitsim 9.1 REQUIRED)
+FIND_PACKAGE(bitsim 12.0 REQUIRED)
 MESSAGE(STATUS "Found bitsim ${bitsim_VERSION} in ${bitsim_DIR}")
 MESSAGE(STATUS "bitsim built with Chrono: ${bitsim_WITH_CHRONO}, OpenCV: ${bitsim_WITH_OPENCV}, MQTT: ${bitsim_WITH_MQTT}")
 
@@ -166,6 +166,12 @@ INSTALL(FILES
 	${PROJECT_BINARY_DIR}/bitrlConfigVersion.cmake
 	DESTINATION ${BITRL_CMAKE_INSTALL_DIR})
 
+# before the examples, whose smoke tests are added with ADD_TEST, which does
+# nothing until testing is enabled
+IF(ENABLE_TESTS)
+	ENABLE_TESTING()
+ENDIF()
+
 IF(ENABLE_EXAMPLES)
 	ADD_SUBDIRECTORY(examples)
 ELSE()
@@ -173,7 +179,6 @@ ELSE()
 ENDIF()
 
 IF(ENABLE_TESTS)
-	ENABLE_TESTING()
 	ADD_SUBDIRECTORY(tests)
 ELSE()
 	MESSAGE(STATUS "Tests have not been enabled")

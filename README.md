@@ -178,7 +178,7 @@ HTTPRequest and nlohmann/json come with bitsim.
 
 ### bitsim and libtorch
 
-bitrl is built on <a href="https://github.com/pockerman/bitsim">bitsim</a> 5, which has to be installed first, see its
+bitrl is built on <a href="https://github.com/pockerman/bitsim">bitsim</a> 12, which has to be installed first, see its
 <a href="https://github.com/pockerman/bitsim/blob/master/doc/install.md">install page</a>. bitsim installs as the CMake
 package `bitsim`. bitrl also needs <a href="https://pytorch.org/get-started/locally/">libtorch</a>, built with the
 C++11 ABI, and TBB (`sudo apt-get install libtbb-dev`). Tell CMake where bitsim and libtorch are:
