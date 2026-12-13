@@ -115,7 +115,9 @@ ranks that exchange only the returns.
 ## Partial observability
 
 Environments the agent sees only in part: the wrappers in `bitrl/envs/pomdp` hide components of
-an observation, add noise to it, or give the agent the last few observations, and what a policy
-needs to remember to act in them.
+an observation, add noise to it, or give the agent the last few observations; Tiger, the T-maze
+and the hallway give their model; and what a policy needs to remember to act in them.
 
 - \ref bitrl_example_masked_cart_pole
+- \ref bitrl_example_tiger
+- \ref bitrl_example_t_maze
