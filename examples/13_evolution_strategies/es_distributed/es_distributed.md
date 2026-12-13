@@ -31,7 +31,7 @@ returns of all the pairs, every rank computes the same gradient, adding the pair
 and takes the same Adam step. That keeps the ranks alike without ever sending a parameter, and the
 run is the run on one rank, to the last bit.
 
-The noise is drawn with \ref bitrl::rl::algos::es::PortableNormal "PortableNormal", the Box-Muller
+The noise is drawn with \ref bitrl::maths::stats::PortableNormal "PortableNormal", the Box-Muller
 transform of `std::mt19937_64`, rather than `std::normal_distribution`: the C++ standard fixes the
 numbers of `std::mt19937_64` but leaves the normal distribution to the library, and ranks on
 machines with different libraries would otherwise draw different noise.

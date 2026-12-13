@@ -111,3 +111,11 @@ ranks that exchange only the returns.
 
 - \ref bitrl_example_es_cart_pole_swing_up
 - \ref bitrl_example_es_distributed
+
+## Partial observability
+
+Environments the agent sees only in part: the wrappers in `bitrl/envs/pomdp` hide components of
+an observation, add noise to it, or give the agent the last few observations, and what a policy
+needs to remember to act in them.
+
+- \ref bitrl_example_masked_cart_pole
