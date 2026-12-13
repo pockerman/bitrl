@@ -72,8 +72,7 @@ class NoisyObservation final
   private:
     friend base_type;
 
-    observation_type begin_episode_(const inner_observation_type &inner,
-                                    std::optional<uint_t> seed)
+    observation_type begin_episode_(const inner_observation_type &inner, std::optional<uint_t> seed)
     {
         if (seed)
         {
