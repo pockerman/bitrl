@@ -27,11 +27,10 @@ static_assert(partially_observable_env_concept<Tiger>);
 static_assert(partially_observable_env_concept<TMaze>);
 static_assert(partially_observable_env_concept<Hallway>);
 static_assert(partially_observable_env_concept<OneHotObservation<TMaze>>);
-static_assert(std::is_same_v<ObservationHistory<OneHotObservation<TMaze>>::hidden_state_type,
-                             uint_t>);
+static_assert(
+    std::is_same_v<ObservationHistory<OneHotObservation<TMaze>>::hidden_state_type, uint_t>);
 
-template <typename Env>
-Env made(const std::unordered_map<std::string, std::any> &options = {})
+template <typename Env> Env made(const std::unordered_map<std::string, std::any> &options = {})
 {
     Env env;
     env.make("v0", options, {});

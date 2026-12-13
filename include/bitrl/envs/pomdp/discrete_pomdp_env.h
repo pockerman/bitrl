@@ -185,8 +185,8 @@ DiscretePOMDPEnv<NObservations, NActions>::reset(uint_t seed)
     const auto o = model_.sample_initial_observation(state_, uniform_());
     n_steps_ = 0;
     finished_ = model_.is_terminal(state_);
-    this->get_current_time_step_() = time_step_type(
-        finished_ ? TimeStepTp::LAST : TimeStepTp::FIRST, 0.0, o, model_.discount());
+    this->get_current_time_step_() =
+        time_step_type(finished_ ? TimeStepTp::LAST : TimeStepTp::FIRST, 0.0, o, model_.discount());
     return this->get_current_time_step_();
 }
 

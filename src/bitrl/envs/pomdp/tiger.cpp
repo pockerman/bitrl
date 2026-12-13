@@ -33,8 +33,7 @@ void Tiger::make(const std::string &version,
         model.set_transition(s, LISTEN, s, 1.0);
         model.set_reward(s, LISTEN, LISTEN_REWARD);
         model.set_observation(LISTEN, s, s == TIGER_LEFT ? HEAR_LEFT : HEAR_RIGHT, accuracy);
-        model.set_observation(LISTEN, s, s == TIGER_LEFT ? HEAR_RIGHT : HEAR_LEFT,
-                              1.0 - accuracy);
+        model.set_observation(LISTEN, s, s == TIGER_LEFT ? HEAR_RIGHT : HEAR_LEFT, 1.0 - accuracy);
 
         // opening a door puts the tiger behind a door at random
         for (const uint_t open : {OPEN_LEFT, OPEN_RIGHT})

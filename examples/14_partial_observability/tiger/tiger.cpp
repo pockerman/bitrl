@@ -2,9 +2,9 @@
 // not for sure, which is which. The agent keeps a belief, the probability that the tiger is
 // behind the left door, updates it with Bayes' rule from the model of the environment after
 // every step, and opens a door when the belief is sure enough. How sure is best?
+#include "bitrl/envs/pomdp/tiger.h"
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/envs/pomdp/discrete_pomdp_model.h"
-#include "bitrl/envs/pomdp/tiger.h"
 
 #include <cmath>
 #include <cstdio>
@@ -150,7 +150,7 @@ real_t oracle(uint_t n)
         while (!step.last())
         {
             step = env.step(env.hidden_state() == Tiger::TIGER_LEFT ? Tiger::OPEN_RIGHT
-                                                                     : Tiger::OPEN_LEFT);
+                                                                    : Tiger::OPEN_LEFT);
             g += discount * step.reward();
             discount *= env.model().discount();
         }
@@ -203,14 +203,14 @@ int main(int argc, char **argv)
         const char *name;
         const char *listens;
     };
-    const Row rows[] = {{0.5, "0.5", "0"},         {0.8, "0.8", "1 more"},
-                        {0.95, "0.95", "2 more"},  {0.99, "0.99", "3 more"},
+    const Row rows[] = {{0.5, "0.5", "0"},          {0.8, "0.8", "1 more"},
+                        {0.95, "0.95", "2 more"},   {0.99, "0.99", "3 more"},
                         {0.999, "0.999", "4 more"}, {2.0, "never", "for ever"}};
     for (const auto &row : rows)
     {
         const auto r = evaluate(row.sure, n, row.sure == 0.95 ? "tiger.csv" : nullptr);
-        std::printf("   %13s   %13s   %6.1f +- %4.1f   %5.1f   %5.1f%%\n", row.name,
-                    row.listens, r.mean_return, r.std_error, r.doors,
+        std::printf("   %13s   %13s   %6.1f +- %4.1f   %5.1f   %5.1f%%\n", row.name, row.listens,
+                    r.mean_return, r.std_error, r.doors,
                     r.doors > 0.0 ? 100.0 * r.tigers / r.doors : 0.0);
     }
     std::printf("   seeing the tiger:                %6.1f\n", oracle(n));
@@ -224,8 +224,7 @@ int main(int argc, char **argv)
     {
         uint_t t, tiger, a, o;
         real_t belief, reward;
-        std::sscanf(line.c_str(), "%lu,%lu,%lf,%lu,%lu,%lf", &t, &tiger, &belief, &a, &o,
-                    &reward);
+        std::sscanf(line.c_str(), "%lu,%lu,%lf,%lu,%lu,%lf", &t, &tiger, &belief, &a, &o, &reward);
         std::printf("   t = %2lu  tiger %-5s  belief left %.3f  %-10s  %-10s  %+5.0f\n", t,
                     tiger == Tiger::TIGER_LEFT ? "left" : "right", belief, ACTIONS[a],
                     OBSERVATIONS[o], reward);
