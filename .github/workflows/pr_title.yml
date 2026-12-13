@@ -2,8 +2,10 @@ name: PR title
 
 # PRs are squash merged, so the PR title becomes the commit message on master.
 # It must be a conventional commit, see CONTRIBUTING.md.
+# pull_request, not pull_request_target: the check reads only the title, which the PR's own
+# token may read, also from a fork. pull_request_target runs have failed to start since December
 on:
-  pull_request_target:
+  pull_request:
     branches: [ master ]
     types: [ opened, edited, reopened, synchronize ]
 
