@@ -2,10 +2,10 @@
 // the junction at its end, and nothing in the corridor says it again. Evolution strategies learn
 // a policy that sees the last k observations, for three k. A policy whose window does not reach
 // back to the sign from the junction can only guess.
+#include "bitrl/envs/pomdp/t_maze.h"
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/envs/pomdp/observation_history.h"
 #include "bitrl/envs/pomdp/one_hot_observation.h"
-#include "bitrl/envs/pomdp/t_maze.h"
 #include "bitrl/rl/algorithms/es/evolution_strategy.h"
 #include "bitrl/rl/algorithms/es/mlp_policy.h"
 #include "bitsim/utils/concurrency/thread_pool.h"

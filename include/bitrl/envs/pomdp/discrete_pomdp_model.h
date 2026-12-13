@@ -39,8 +39,7 @@ class DiscretePOMDPModel
     /// \brief A model with every probability and reward 0, and the uniform initial belief.
     /// Set the probabilities, then validate().
     ///
-    DiscretePOMDPModel(uint_t n_states, uint_t n_actions, uint_t n_observations,
-                       real_t discount);
+    DiscretePOMDPModel(uint_t n_states, uint_t n_actions, uint_t n_observations, real_t discount);
 
     uint_t n_states() const noexcept { return n_states_; }
     uint_t n_actions() const noexcept { return n_actions_; }

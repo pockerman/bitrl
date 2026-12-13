@@ -90,8 +90,7 @@ void DiscretePOMDPModel::check_state_(uint_t s) const
 {
     if (s >= n_states_)
     {
-        throw std::out_of_range("DiscretePOMDPModel: state " + std::to_string(s) +
-                                " out of range");
+        throw std::out_of_range("DiscretePOMDPModel: state " + std::to_string(s) + " out of range");
     }
 }
 
@@ -221,8 +220,8 @@ void DiscretePOMDPModel::validate(real_t tolerance) const
                 o_sum += observation(a, s, o);
             }
             check_distribution_(t, tolerance, "the transition" + with_a + in_s);
-            check_distribution_(o_sum, tolerance, "the observation" + with_a + " into state " +
-                                                      std::to_string(s));
+            check_distribution_(o_sum, tolerance,
+                                "the observation" + with_a + " into state " + std::to_string(s));
             if (is_terminal(s) &&
                 (std::abs(transition(s, a, s) - 1.0) > tolerance || reward(s, a, s) != 0.0))
             {
