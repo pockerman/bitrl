@@ -36,7 +36,7 @@ documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/
 | Multi-agent | environments where agents act at once, a trainer, and independent Q-learning; every agent in a process or machine of its own, over MQTT |
 | Policy gradients | REINFORCE, with and without a baseline, A2C, PPO, PPO from several episodes at once, played by copies of the environment on threads, and PPO over several processes or machines that average their gradients |
 | Evolution strategies | the evolution strategy of Salimans et al., with antithetic pairs, rank shaping and Adam, its episodes on threads or over processes and machines that exchange only the returns; a small network that needs no libtorch |
-| Partial observability | wrappers that hide components of an observation, add noise to it, give the last few observations or make them one-hot, and the hidden state for checking an agent; Tiger, the T-maze and a hallway maze, with their models for belief tracking and planning |
+| Partial observability | wrappers that hide components of an observation, add noise to it, give the last few observations or make them one-hot, and the hidden state for checking an agent; Tiger, the T-maze and a hallway maze, with their models; a Bayes belief, QMDP and point-based value iteration |
 | Policies | epsilon-greedy with decay, soft-max, greedy and uniform tabular policies |
 | Tools | experience replay buffers, trainers, parallel runs on bitsim's thread pool, policies saved to and loaded from files, Tensorboard logging, PyTorch distributions and optimizers |
 
@@ -174,6 +174,7 @@ These need _bitsim_ built with Chrono.
   </tr>
   <tr>
     <td width="50%" align="center"><a href="examples/14_partial_observability/t_maze/t_maze.md"><img src="examples/14_partial_observability/t_maze/t_maze.gif" alt="Three policies at the junction of a T-maze: only the one whose window still holds the sign goes the right way both times"></a><br>The T-maze: a window of observations must reach back to the sign</td>
+    <td width="50%" align="center"><a href="examples/14_partial_observability/hallway/hallway.md"><img src="examples/14_partial_observability/hallway/hallway.gif" alt="QMDP and PBVI in a maze, the cells shaded by their belief: PBVI goes where it can find out where it is"></a><br>Planning with a belief: QMDP and point-based value iteration in a maze the agent sees only around it</td>
   </tr>
 </table>
 

@@ -3,3 +3,4 @@
 bitrl_add_example(masked_cart_pole SMOKE_TEST SMOKE_ARGS --generations 20)
 bitrl_add_example(tiger SMOKE_TEST SMOKE_ARGS --episodes 50)
 bitrl_add_example(t_maze SMOKE_TEST SMOKE_ARGS --generations 20)
+bitrl_add_example(hallway SMOKE_TEST SMOKE_ARGS --episodes 50 --expansions 2)

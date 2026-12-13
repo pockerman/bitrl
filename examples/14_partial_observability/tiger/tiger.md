@@ -184,7 +184,8 @@ seeing it costs.
 
 The threshold here was found by trying six. With the model, a solver can find the best action for
 every belief without trying: that is what POMDP solvers such as QMDP and point-based value
-iteration do, for the tiger and for larger problems such as the hallway.
+iteration do, \ref bitrl_example_hallway, for the tiger and for larger problems such as the
+hallway.
 
 ## Things to try
 
