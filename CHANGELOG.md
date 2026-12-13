@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.2.0](https://github.com/pockerman/bitrl/compare/v13.1.0...v13.2.0) (2026-12-13)
+
+
+### Features
+
+* a Bayes belief, QMDP and point-based value iteration for POMDPs ([#270](https://github.com/pockerman/bitrl/issues/270)) ([aa43497](https://github.com/pockerman/bitrl/commit/aa43497fa777296962c2394bbdb700dcd2687b25))
+
 ## [13.1.0](https://github.com/pockerman/bitrl/compare/v13.0.0...v13.1.0) (2026-12-13)
 
 
