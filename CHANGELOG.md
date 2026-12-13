@@ -1,5 +1,16 @@
 # Changelog
 
+## [13.0.0](https://github.com/pockerman/bitrl/compare/v12.0.3...v13.0.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* require bitsim 12, and run the examples' smoke tests ([#263](https://github.com/pockerman/bitrl/issues/263))
+
+### Build
+
+* require bitsim 12, and run the examples' smoke tests ([#263](https://github.com/pockerman/bitrl/issues/263)) ([119c3a6](https://github.com/pockerman/bitrl/commit/119c3a6ef039b1c5cdd6b0a9ce5c5445af4e9817))
+
 ## [12.0.3](https://github.com/pockerman/bitrl/compare/v12.0.2...v12.0.3) (2026-12-09)
 
 
