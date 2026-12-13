@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.1.0](https://github.com/pockerman/bitrl/compare/v13.0.0...v13.1.0) (2026-12-13)
+
+
+### Features
+
+* POMDP environments with known models ([#267](https://github.com/pockerman/bitrl/issues/267)) ([286c276](https://github.com/pockerman/bitrl/commit/286c2760675f0d8ce4d6fbd87c6a2981dbebed45))
+
 ## [13.0.0](https://github.com/pockerman/bitrl/compare/v12.0.3...v13.0.0) (2026-12-13)
 
 
