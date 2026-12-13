@@ -166,6 +166,12 @@ INSTALL(FILES
 	${PROJECT_BINARY_DIR}/bitrlConfigVersion.cmake
 	DESTINATION ${BITRL_CMAKE_INSTALL_DIR})
 
+# before the examples, whose smoke tests are added with ADD_TEST, which does
+# nothing until testing is enabled
+IF(ENABLE_TESTS)
+	ENABLE_TESTING()
+ENDIF()
+
 IF(ENABLE_EXAMPLES)
 	ADD_SUBDIRECTORY(examples)
 ELSE()
@@ -173,7 +179,6 @@ ELSE()
 ENDIF()
 
 IF(ENABLE_TESTS)
-	ENABLE_TESTING()
 	ADD_SUBDIRECTORY(tests)
 ELSE()
 	MESSAGE(STATUS "Tests have not been enabled")
