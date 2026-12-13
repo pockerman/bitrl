@@ -87,7 +87,37 @@ python examples/tools/hallway_gif.py hallway.csv --agent qmdp --title QMDP \
 ## Output
 
 @code
-x
+1. The tiger
+   QMDP: 3 vectors, in 0.000 s; PBVI: 5 vectors from 13 beliefs, in 0.001 s
+   the value of the uniform belief: QMDP 189.00, PBVI 19.37; the optimum is 19.37
+   the action at the belief that the tiger is left:
+      belief    QMDP          PBVI
+        0.50    listen        listen      
+        0.85    listen        listen      
+        0.89    listen        listen      
+        0.91    open right    listen      
+        0.97    open right    open right  
+   mean return of 2000 episodes of 100 steps: QMDP 19.4 +- 0.6, PBVI 19.4 +- 0.6
+
+2. The hallway
+      #########
+      #.......#
+      #.#.#.#.#
+      #.#.#G#.#
+      #########
+   15 states, 4 actions, 17 observations; moves succeed 90% of the time, each wall sensor is wrong 10%
+   QMDP: 4 vectors, in 0.000 s; PBVI: 254 vectors from 269 beliefs, in 2.11 s
+   the value of the start: QMDP 0.791, an upper bound; PBVI 0.719, a lower bound
+   PBVI's value of the initial belief, before the first observation, round by round:
+      0.610 0.651 0.682 0.694 0.696
+
+3. 2000 episodes of at most 100 steps, from the same starts
+   agent                      reached the goal   mean steps   mean return
+   moves at random                      45.7%         42.1   0.131 +- 0.006
+   QMDP                                100.0%          8.0   0.710 +- 0.003
+   PBVI                                100.0%          7.6   0.726 +- 0.003
+   sees where it is                    100.0%          5.1   0.815 +- 0.002
+   the first episode of each is in hallway.csv
 @endcode
 
 ## The tiger
