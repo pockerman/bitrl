@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.6.0](https://github.com/pockerman/bitrl/compare/v13.5.0...v13.6.0) (2026-12-14)
+
+
+### Features
+
+* a robot in a warehouse that must reach the goal without knowing where it starts ([#280](https://github.com/pockerman/bitrl/issues/280)) ([faf5a72](https://github.com/pockerman/bitrl/commit/faf5a727a0a8953af8d6397e7c81613a7a5a29cc))
+
 ## [13.5.0](https://github.com/pockerman/bitrl/compare/v13.4.0...v13.5.0) (2026-12-14)
 
 
