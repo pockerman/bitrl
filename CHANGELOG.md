@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.4.0](https://github.com/pockerman/bitrl/compare/v13.3.0...v13.4.0) (2026-12-14)
+
+
+### Features
+
+* PPO with a recurrent policy, trained on sequences ([#276](https://github.com/pockerman/bitrl/issues/276)) ([8bd0ac7](https://github.com/pockerman/bitrl/commit/8bd0ac72d4b470534d363236fb07b23c1c7927c2))
+
 ## [13.3.0](https://github.com/pockerman/bitrl/compare/v13.2.0...v13.3.0) (2026-12-13)
 
 
