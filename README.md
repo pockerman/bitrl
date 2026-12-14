@@ -36,7 +36,7 @@ documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/
 | Multi-agent | environments where agents act at once, a trainer, and independent Q-learning; every agent in a process or machine of its own, over MQTT |
 | Policy gradients | REINFORCE, with and without a baseline, A2C, PPO, PPO from several episodes at once, played by copies of the environment on threads, and PPO over several processes or machines that average their gradients |
 | Evolution strategies | the evolution strategy of Salimans et al., with antithetic pairs, rank shaping and Adam, its episodes on threads or over processes and machines that exchange only the returns; a small network that needs no libtorch |
-| Partial observability | wrappers that hide components of an observation, add noise to it, give the last few observations or make them one-hot, and the hidden state for checking an agent; Tiger, the T-maze and a hallway maze, with their models; a Bayes belief, QMDP and point-based value iteration; POMCP, which needs only a simulator; PPO with a recurrent policy, a GRU or an LSTM, and a critic that reads the full state while the policy does not |
+| Partial observability | wrappers that hide components of an observation, add noise to it, give the last few observations or make them one-hot, and the hidden state for checking an agent; Tiger, the T-maze and a hallway maze, with their models; a Bayes belief, QMDP and point-based value iteration; POMCP, which needs only a simulator; PPO with a recurrent policy, a GRU or an LSTM, and a critic that reads the full state while the policy does not; a robot in a warehouse that must reach the goal without knowing where it starts |
 | Policies | epsilon-greedy with decay, soft-max, greedy and uniform tabular policies |
 | Tools | experience replay buffers, trainers, parallel runs on bitsim's thread pool, policies saved to and loaded from files, Tensorboard logging, PyTorch distributions and optimizers |
 
@@ -182,7 +182,7 @@ These need _bitsim_ built with Chrono.
   </tr>
   <tr>
     <td width="50%" align="center"><a href="examples/14_partial_observability/asymmetric_ppo/asymmetric_ppo.md"><img src="examples/14_partial_observability/asymmetric_ppo/asymmetric_ppo.gif" alt="A feed-forward network whose critic sees the state still falls; a GRU on noisy positions, trained with that critic, balances"></a><br>A critic that sees what the policy cannot: asymmetric actor-critic on noisy CartPole</td>
-    <td width="50%"></td>
+    <td width="50%" align="center"><a href="examples/14_partial_observability/warehouse_robot/warehouse_robot.md"><img src="examples/14_partial_observability/warehouse_robot/warehouse_robot.gif" alt="A GRU drives to the goal; a policy on a particle filter's estimate stays in a corner that looks like the goal's"></a><br>Acting without knowing where you are: a GRU against a particle filter in a warehouse</td>
   </tr>
 </table>
 
