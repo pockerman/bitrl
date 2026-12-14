@@ -1,5 +1,17 @@
 # Changelog
 
+## [13.3.0](https://github.com/pockerman/bitrl/compare/v13.2.0...v13.3.0) (2026-12-13)
+
+
+### Features
+
+* POMCP, planning by simulation with a belief of particles ([#273](https://github.com/pockerman/bitrl/issues/273)) ([6b691a8](https://github.com/pockerman/bitrl/commit/6b691a84c3447b460364f7e046d6e9ba40cd1dcb))
+
+
+### Documentation
+
+* the output of the hallway example ([#274](https://github.com/pockerman/bitrl/issues/274)) ([c7095fd](https://github.com/pockerman/bitrl/commit/c7095fda0460a2962c171a05f42970289fe42b1a))
+
 ## [13.2.0](https://github.com/pockerman/bitrl/compare/v13.1.0...v13.2.0) (2026-12-13)
 
 
