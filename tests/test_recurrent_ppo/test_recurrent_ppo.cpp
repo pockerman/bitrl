@@ -47,11 +47,12 @@ class CueEnv
                               {{"truncated", std::any(false)}});
     }
 
-  private:
+  protected:
     uint_t delay_;
     uint_t cue_{0};
     uint_t t_{0};
 
+  private:
     std::vector<real_t> observation_() const
     {
         if (t_ == 0)
@@ -62,20 +63,34 @@ class CueEnv
     }
 };
 
-// the mean return of the last iterations of a training on the cue task
-real_t train_on_cue(MemoryCell cell, uint_t delay, uint_t n_iterations)
+// the cue task, with what the agent does not see for an asymmetric critic: the cue all along,
+// and how far the episode has got
+class PrivilegedCueEnv : public CueEnv
+{
+  public:
+    using CueEnv::CueEnv;
+
+    std::vector<real_t> hidden_state() const
+    {
+        return {static_cast<real_t>(cue_), static_cast<real_t>(t_) / static_cast<real_t>(delay_)};
+    }
+};
+
+// the mean return of the last iterations of a training on the cue task; with
+// `asymmetric` the critic reads the hidden state
+real_t train_on_cue(MemoryCell cell, uint_t delay, uint_t n_iterations, bool asymmetric = false)
 {
     // on networks this small libtorch's own threads only cost
     torch::set_num_threads(1);
     torch::manual_seed(3);
-    RecurrentActorCritic model(2, 2, 32, cell);
+    RecurrentActorCritic model(2, 2, 32, cell, asymmetric ? 2 : 0);
     torch::optim::Adam optimizer(model->parameters(), torch::optim::AdamOptions(3.0e-3));
     RecurrentPPOConfig config;
     config.n_steps = 64;
     config.seq_len = 16;
     config.n_minibatches = 2;
-    std::vector<CueEnv> envs(8, CueEnv(delay));
-    RecurrentPPO<CueEnv> ppo(config, model, optimizer);
+    std::vector<PrivilegedCueEnv> envs(8, PrivilegedCueEnv(delay));
+    RecurrentPPO<PrivilegedCueEnv> ppo(config, model, optimizer);
     real_t last = 0.0;
     uint_t n_last = 0;
     for (uint_t i = 0; i < n_iterations; ++i)
@@ -114,6 +129,42 @@ TEST(TestRecurrentActorCritic, Shapes)
         EXPECT_EQ(seq_values.sizes(), (std::vector<int64_t>{4, 5}));
     }
     EXPECT_THROW(RecurrentActorCritic(0, 2), std::invalid_argument);
+}
+
+TEST(TestRecurrentActorCritic, AnAsymmetricCriticReadsItsOwnInputs)
+{
+    torch::manual_seed(2);
+    for (const auto cell : {MemoryCell::NONE, MemoryCell::GRU, MemoryCell::LSTM})
+    {
+        RecurrentActorCritic model(3, 2, 8, cell, 4);
+        EXPECT_TRUE(model->asymmetric());
+        EXPECT_EQ(model->n_critic_inputs(), 4u);
+        auto memory = model->initial_memory(5);
+        const auto obs = torch::randn({5, 3});
+        const auto starts = torch::zeros({5});
+        const auto critic = torch::randn({5, 4});
+        auto [logits, values, next] = model->step(obs, starts, memory, critic);
+        EXPECT_EQ(logits.sizes(), (std::vector<int64_t>{5, 2}));
+        EXPECT_EQ(values.sizes(), (std::vector<int64_t>{5}));
+
+        // the policy does not see the critic inputs, the value sees nothing else
+        auto [other_logits, other_values, other_next] =
+            model->step(obs, starts, memory, torch::randn({5, 4}));
+        EXPECT_TRUE(torch::allclose(logits, other_logits));
+        EXPECT_FALSE(torch::allclose(values, other_values));
+        auto [moved_logits, moved_values, moved_next] =
+            model->step(torch::randn({5, 3}), starts, memory, critic);
+        EXPECT_TRUE(torch::allclose(values, moved_values));
+
+        auto [seq_logits, seq_values] = model->sequence(
+            torch::randn({4, 5, 3}), torch::zeros({4, 5}), memory, torch::randn({4, 5, 4}));
+        EXPECT_EQ(seq_values.sizes(), (std::vector<int64_t>{4, 5}));
+
+        EXPECT_THROW(model->step(obs, starts, memory), std::invalid_argument);
+        EXPECT_THROW(model->step(obs, starts, memory, torch::randn({5, 3})), std::invalid_argument);
+    }
+    RecurrentActorCritic symmetric(3, 2, 8, MemoryCell::GRU);
+    EXPECT_FALSE(symmetric->asymmetric());
 }
 
 TEST(TestRecurrentActorCritic, ASequenceIsItsStepsAndAStartForgets)
@@ -159,6 +210,15 @@ TEST(TestRecurrentPPO, AMemoryLearnsTheCueAndNoMemoryCannot)
     EXPECT_LT(none, 0.65);
 }
 
+TEST(TestRecurrentPPO, AnAsymmetricCriticStillNeedsAMemoryToAct)
+{
+    // the critic knows the cue, but only the policy acts, and it sees what the agent sees
+    const auto gru = train_on_cue(MemoryCell::GRU, 5, 80, true);
+    const auto none = train_on_cue(MemoryCell::NONE, 5, 80, true);
+    EXPECT_GT(gru, 0.95);
+    EXPECT_LT(none, 0.65);
+}
+
 TEST(TestRecurrentPPO, Throws)
 {
     RecurrentActorCritic model(2, 2, 8, MemoryCell::GRU);
@@ -174,4 +234,13 @@ TEST(TestRecurrentPPO, Throws)
     EXPECT_THROW(ppo.iterate(envs), std::invalid_argument);
     std::vector<CueEnv> none;
     EXPECT_THROW(ppo.iterate(none), std::invalid_argument);
+
+    // an asymmetric network needs a hidden state, with as many numbers as its critic inputs
+    RecurrentActorCritic asymmetric(2, 2, 8, MemoryCell::GRU, 2);
+    EXPECT_THROW(RecurrentPPO<CueEnv>(RecurrentPPOConfig{}, asymmetric, optimizer),
+                 std::invalid_argument);
+    RecurrentActorCritic three_critic_inputs(2, 2, 8, MemoryCell::GRU, 3);
+    RecurrentPPO<PrivilegedCueEnv> privileged(RecurrentPPOConfig{}, three_critic_inputs, optimizer);
+    std::vector<PrivilegedCueEnv> privileged_envs(2, PrivilegedCueEnv(3));
+    EXPECT_THROW(privileged.iterate(privileged_envs), std::invalid_argument);
 }
