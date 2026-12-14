@@ -45,6 +45,22 @@ concept recurrent_ppo_env_concept = requires(Env env, uint_t seed, uint_t a)
 };
 
 ///
+/// \brief An environment that can tell the critic of an asymmetric network what the agent does
+/// not see: hidden_state(), a vector of numbers, such as the state of the innermost environment
+/// of an ObservationWrapper
+///
+template <typename Env>
+concept privileged_state_env_concept = requires(const Env &env)
+{
+    {
+        env.hidden_state().size()
+        } -> std::convertible_to<std::size_t>;
+    {
+        env.hidden_state()[0]
+        } -> std::convertible_to<real_t>;
+};
+
+///
 /// \brief The configuration of RecurrentPPO
 ///
 struct RecurrentPPOConfig
@@ -164,6 +180,11 @@ struct RecurrentPPOStats
 /// An episode cut short, with `"truncated"` true in the information of its time step, has its
 /// last reward topped up with the discounted value of where it was cut: the pole was still up.
 ///
+/// With an asymmetric network, one made with critic inputs, the critic reads
+/// env.hidden_state() at every step: the environment must meet privileged_state_env_concept,
+/// and its hidden state must have as many numbers as the network has critic inputs. The policy
+/// still sees only the observations, so it acts without the hidden state once trained.
+///
 /// The network must have been made with the number of inputs of the observation and of
 /// actions of the environment. Sampling uses libtorch's global generator: call
 /// torch::manual_seed() for a run that repeats.
@@ -193,6 +214,7 @@ template <recurrent_ppo_env_concept Env> class RecurrentPPO
     bool started_{false};
     uint_t next_seed_{0};
     std::vector<std::vector<float>> observations_;
+    std::vector<std::vector<float>> critic_inputs_;
     std::vector<float> starts_;
     RecurrentMemory memory_;
     std::vector<real_t> episode_return_;
@@ -218,7 +240,25 @@ template <recurrent_ppo_env_concept Env> class RecurrentPPO
     }
     void update_return_statistics_(const torch_tensor_t &returns);
 
-    torch_tensor_t observations_tensor_() const;
+    static torch_tensor_t rows_tensor_(const std::vector<std::vector<float>> &rows);
+    torch_tensor_t observations_tensor_() const { return rows_tensor_(observations_); }
+    // the critic inputs of every environment, or an undefined tensor for a symmetric network
+    torch_tensor_t critic_tensor_() const
+    {
+        return model_->asymmetric() ? rows_tensor_(critic_inputs_) : torch_tensor_t();
+    }
+    // what the critic of an asymmetric network reads from an environment, nothing otherwise
+    std::vector<float> critic_of_(const Env &env) const
+    {
+        if constexpr (privileged_state_env_concept<Env>)
+        {
+            if (model_->asymmetric())
+            {
+                return to_floats_(env.hidden_state());
+            }
+        }
+        return {};
+    }
     torch_tensor_t starts_tensor_() const;
 
     template <typename Observation> static std::vector<float> to_floats_(const Observation &o)
@@ -253,17 +293,22 @@ RecurrentPPO<Env>::RecurrentPPO(const RecurrentPPOConfig &config, RecurrentActor
     {
         throw std::invalid_argument("RecurrentPPO: n_epochs and n_minibatches must be positive");
     }
+    if (model_->asymmetric() && !privileged_state_env_concept<Env>)
+    {
+        throw std::invalid_argument("RecurrentPPO: an asymmetric network needs an environment "
+                                    "with hidden_state(), a vector of numbers");
+    }
 }
 
 template <recurrent_ppo_env_concept Env>
-torch_tensor_t RecurrentPPO<Env>::observations_tensor_() const
+torch_tensor_t RecurrentPPO<Env>::rows_tensor_(const std::vector<std::vector<float>> &rows)
 {
-    const auto b = static_cast<int64_t>(observations_.size());
-    const auto n = static_cast<int64_t>(observations_.front().size());
+    const auto b = static_cast<int64_t>(rows.size());
+    const auto n = static_cast<int64_t>(rows.front().size());
     auto t = torch::empty({b, n}, torch::kFloat32);
     for (int64_t i = 0; i < b; ++i)
     {
-        std::copy(observations_[i].begin(), observations_[i].end(), t[i].data_ptr<float>());
+        std::copy(rows[i].begin(), rows[i].end(), t[i].data_ptr<float>());
     }
     return t;
 }
@@ -304,15 +349,24 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
     if (!started_)
     {
         observations_.clear();
+        critic_inputs_.clear();
         for (auto &env : envs)
         {
             observations_.push_back(to_floats_(env.reset(next_seed_++).observation()));
+            critic_inputs_.push_back(critic_of_(env));
         }
         if (observations_.front().size() != model_->n_inputs())
         {
             throw std::invalid_argument(
                 "RecurrentPPO: the network has " + std::to_string(model_->n_inputs()) +
                 " inputs and the observation " + std::to_string(observations_.front().size()));
+        }
+        if (model_->asymmetric() && critic_inputs_.front().size() != model_->n_critic_inputs())
+        {
+            throw std::invalid_argument("RecurrentPPO: the network has " +
+                                        std::to_string(model_->n_critic_inputs()) +
+                                        " critic inputs and the hidden state " +
+                                        std::to_string(critic_inputs_.front().size()));
         }
         starts_.assign(n_envs, 1.0f);
         memory_ = model_->initial_memory(n_envs);
@@ -330,8 +384,11 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
     const auto B = static_cast<int64_t>(n_envs);
     const auto n_chunks = T / L;
     const auto n_in = static_cast<int64_t>(model_->n_inputs());
+    const auto n_critic = static_cast<int64_t>(model_->n_critic_inputs());
 
     auto obs_buf = torch::empty({T, B, n_in}, torch::kFloat32);
+    // the critic inputs of an asymmetric network; for the others no element
+    auto critic_buf = torch::empty({T, B, n_critic}, torch::kFloat32);
     auto starts_buf = torch::empty({T, B}, torch::kFloat32);
     auto actions_buf = torch::empty({T, B}, torch::kLong);
     auto logp_buf = torch::empty({T, B}, torch::kFloat32);
@@ -355,10 +412,15 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
             }
             const auto obs = observations_tensor_();
             const auto starts = starts_tensor_();
-            auto [logits, values, next] = model_->step(obs, starts, memory_);
+            const auto critic = critic_tensor_();
+            auto [logits, values, next] = model_->step(obs, starts, memory_, critic);
             const auto log_probs = torch::log_softmax(logits, -1);
             const auto actions = torch::multinomial(log_probs.exp(), 1).squeeze(-1);
             obs_buf[t] = obs;
+            if (critic.defined())
+            {
+                critic_buf[t] = critic;
+            }
             starts_buf[t] = starts;
             actions_buf[t] = actions;
             logp_buf[t] = log_probs.gather(-1, actions.unsqueeze(-1)).squeeze(-1);
@@ -382,8 +444,11 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
                         const auto last = to_floats_(step.observation());
                         const auto last_obs = torch::tensor(last, torch::kFloat32).unsqueeze(0);
                         const auto zero = torch::zeros({1}, torch::kFloat32);
-                        auto [l, v, m] =
-                            model_->step(last_obs, zero, memory_.rows(torch::tensor({b})));
+                        const auto last_critic = critic.defined()
+                                                     ? rows_tensor_({critic_of_(envs[b])})
+                                                     : torch_tensor_t();
+                        auto [l, v, m] = model_->step(
+                            last_obs, zero, memory_.rows(torch::tensor({b})), last_critic);
                         r += config_.gamma * to_return_(v).template item<float>();
                     }
                     sum_returns += episode_return_[b];
@@ -398,6 +463,7 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
                 {
                     observations_[b] = to_floats_(step.observation());
                 }
+                critic_inputs_[b] = critic_of_(envs[b]);
                 rewards_buf[t][b] = static_cast<float>(r);
             }
         }
@@ -412,7 +478,8 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
     torch_tensor_t advantages = torch::zeros({T, B}, torch::kFloat32);
     {
         torch::NoGradGuard no_grad;
-        auto [l, last_values, m] = model_->step(observations_tensor_(), starts_tensor_(), memory_);
+        auto [l, last_values, m] =
+            model_->step(observations_tensor_(), starts_tensor_(), memory_, critic_tensor_());
         auto next_values = to_return_(last_values);
         // an episode ended after step t if the next step starts one
         auto next_nonterminal = 1.0 - starts_tensor_();
@@ -451,6 +518,7 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
         return y.reshape(flat);
     };
     const auto c_obs = by_chunk(obs_buf);
+    const auto c_critic = by_chunk(critic_buf);
     const auto c_starts = by_chunk(starts_buf);
     const auto c_actions = by_chunk(actions_buf);
     const auto c_logp = by_chunk(logp_buf);
@@ -491,7 +559,9 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
             const auto adv = c_adv.index_select(0, idx).transpose(0, 1);
             const auto ret = c_returns.index_select(0, idx).transpose(0, 1);
 
-            auto [logits, values] = model_->sequence(obs, starts, c_memory.rows(idx));
+            const auto critic = model_->asymmetric() ? c_critic.index_select(0, idx).transpose(0, 1)
+                                                     : torch_tensor_t();
+            auto [logits, values] = model_->sequence(obs, starts, c_memory.rows(idx), critic);
             const auto log_probs = torch::log_softmax(logits, -1);
             const auto logp = log_probs.gather(-1, actions.unsqueeze(-1)).squeeze(-1);
             const auto ratio = (logp - old_logp).exp();
