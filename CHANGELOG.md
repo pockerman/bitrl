@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.5.0](https://github.com/pockerman/bitrl/compare/v13.4.0...v13.5.0) (2026-12-14)
+
+
+### Features
+
+* an asymmetric actor-critic, whose critic reads the hidden state ([#278](https://github.com/pockerman/bitrl/issues/278)) ([cd3285a](https://github.com/pockerman/bitrl/commit/cd3285a8caf575b27eaa1648789e14c0901467a8))
+
 ## [13.4.0](https://github.com/pockerman/bitrl/compare/v13.3.0...v13.4.0) (2026-12-14)
 
 
