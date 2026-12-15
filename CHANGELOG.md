@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.7.1](https://github.com/pockerman/bitrl/compare/v13.7.0...v13.7.1) (2026-12-15)
+
+
+### Performance
+
+* **envs:** discrete POMDP steps build no information map until the episode ends ([#295](https://github.com/pockerman/bitrl/issues/295)) ([ca730c6](https://github.com/pockerman/bitrl/commit/ca730c6bec1612fff94fae3007c04cfe271bcd04))
+
 ## [13.7.0](https://github.com/pockerman/bitrl/compare/v13.6.0...v13.7.0) (2026-12-15)
 
 
