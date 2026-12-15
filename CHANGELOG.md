@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.14.0](https://github.com/pockerman/bitrl/compare/v13.13.0...v13.14.0) (2026-12-15)
+
+
+### Features
+
+* **irl:** AIRL, and the warehouse robot's reward from a scripted controller ([#313](https://github.com/pockerman/bitrl/issues/313)) ([2af90c1](https://github.com/pockerman/bitrl/commit/2af90c1dbf6d08583d3e4f1e9136d6a8837d4277))
+
 ## [13.13.0](https://github.com/pockerman/bitrl/compare/v13.12.0...v13.13.0) (2026-12-15)
 
 
