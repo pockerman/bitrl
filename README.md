@@ -184,6 +184,9 @@ These need _bitsim_ built with Chrono.
     <td width="50%" align="center"><a href="examples/14_partial_observability/asymmetric_ppo/asymmetric_ppo.md"><img src="examples/14_partial_observability/asymmetric_ppo/asymmetric_ppo.gif" alt="A feed-forward network whose critic sees the state still falls; a GRU on noisy positions, trained with that critic, balances"></a><br>A critic that sees what the policy cannot: asymmetric actor-critic on noisy CartPole</td>
     <td width="50%" align="center"><a href="examples/14_partial_observability/warehouse_robot/warehouse_robot.md"><img src="examples/14_partial_observability/warehouse_robot/warehouse_robot.gif" alt="A GRU drives to the goal; a policy on a particle filter's estimate stays in a corner that looks like the goal's"></a><br>Acting without knowing where you are: a GRU against a particle filter in a warehouse</td>
   </tr>
+  <tr>
+    <td width="50%" align="center"><a href="examples/14_partial_observability/chrono_warehouse_robot/chrono_warehouse_robot.md"><img src="examples/14_partial_observability/chrono_warehouse_robot/chrono_warehouse_robot.gif" alt="The agent told its pose drives to the goal; on a particle filter's estimate it drives into a wall"></a><br>The warehouse robot in Project Chrono: motors, slipping wheels and 2000-step episodes (not learned well yet)</td>
+  </tr>
 </table>
 
 ### Inverse reinforcement learning
