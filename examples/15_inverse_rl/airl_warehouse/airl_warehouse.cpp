@@ -3,17 +3,23 @@
 //
 // The robot is told its pose, as the first agent of warehouse_robot is. The expert is a script
 // that steers down the warehouse's distance field to the goal. AIRL learns, with PPO as its
-// policy, a reward g of where the robot is, and a shaping term h. Then a fresh PPO agent is
-// trained on g alone, never having seen the expert or the warehouse's reward.
+// policy, a reward g of where the robot is, and a shaping term h of its pose. Then fresh PPO
+// agents are trained on g alone, and on g with the shaping h, never having seen the expert or the
+// warehouse's reward.
 //
 // 1. The expert and its demonstrations.
-// 2. Training: PPO on the warehouse's reward, AIRL, and PPO on the reward AIRL recovered.
+// 2. Training: PPO on the warehouse's reward, with and without its shaping by the distance to
+//    the goal; AIRL; and PPO on the reward AIRL recovered, alone and with AIRL's shaping.
 // 3. From 100 starts none of them trained on: how often each reaches the goal, and how fast.
-// 4. The reward AIRL recovered, against the distance to the goal.
+// 4. The reward AIRL recovered, and its shaping, against the distance to the goal.
+//
+// The 20 demonstrations cover only part of the floor, and the discriminator learns g and h only
+// where the expert and the policy go. More demonstrations, from more starts, may well give a
+// better reward and a better agent trained on it; try --demonstrations.
 //
 // Writes warehouse_map.csv, expert.csv, learned_reward.csv (the first test episode of the
-// expert and of PPO on the recovered reward, for examples/tools/warehouse_robot_gif.py) and
-// reward_map.csv, g on a grid of the floor.
+// expert and of PPO on g with AIRL's shaping, for examples/tools/warehouse_robot_gif.py) and
+// reward_map.csv, g and h on a grid of the floor.
 //
 // Usage: airl_warehouse [--demonstrations 20] [--iterations 1000] [--tests 100]
 
@@ -328,11 +334,33 @@ int main(int argc, char **argv)
         train(ppo_model, envs, iterations, "PPO, the warehouse's reward");
     }
 
+    // PPO on the warehouse's reward without its shaping by the distance: what is left when the
+    // shaping is taken away, as AIRL's g is meant to be
+    auto unshaped_model = new_model(1);
+    {
+        const auto r = [](const Observation &s, uint_t a, const Observation &s_next, bool terminal)
+        {
+            real_t reward = -0.01;
+            if (a == WarehouseRobot::FORWARD && s[0] == s_next[0] && s[1] == s_next[1])
+            {
+                reward -= 0.1;
+            }
+            return terminal ? reward + 1.0 : reward;
+        };
+        typedef LearnedReward<TruePose, decltype(r)> env_type;
+        std::vector<env_type> envs;
+        for (uint_t i = 0; i < N_ENVS; ++i)
+        {
+            envs.emplace_back(TruePose(), r);
+        }
+        train(unshaped_model, envs, iterations, "PPO, that reward without its shaping");
+    }
     // AIRL: PPO on the discriminator's reward, the discriminator on the steps PPO took
     auto airl_model = new_model(1);
     AIRLDiscriminatorConfig d_config;
     d_config.gamma = ppo_config().gamma;
-    d_config.inputs = {0, 1}; // g and h read where the robot is, x / 8 and y / 5
+    d_config.inputs = {0, 1};               // g reads where the robot is, x / 8 and y / 5
+    d_config.shaping_inputs = {0, 1, 2, 3}; // h its pose: where it is and its heading
     d_config.seed = 2;
     AIRLDiscriminator discriminator(demos, 16, 3, d_config,
                                     [max_steps](const auto &t) { return t.n_steps() < max_steps; });
@@ -364,8 +392,25 @@ int main(int argc, char **argv)
         {
             envs.emplace_back(TruePose(), g);
         }
-        train(learned_model, envs, iterations, "PPO, the reward AIRL recovered");
+        train(learned_model, envs, iterations, "PPO, AIRL's reward g");
     }
+
+    // PPO on g with AIRL's own shaping, f(s, a, s') = g(s') + gamma h(s') - h(s): shaping by a
+    // potential leaves the best policy of g as it was, and tells the agent which way to go
+    auto shaped_model = new_model(1);
+    {
+        const auto f =
+            [&discriminator](const Observation &s, uint_t, const Observation &s_next, bool terminal)
+        { return discriminator.f(s, s_next, terminal); };
+        typedef LearnedReward<TruePose, decltype(f)> env_type;
+        std::vector<env_type> envs;
+        for (uint_t i = 0; i < N_ENVS; ++i)
+        {
+            envs.emplace_back(TruePose(), f);
+        }
+        train(shaped_model, envs, iterations, "PPO, g with AIRL's shaping h");
+    }
+
     std::printf("\n");
 
     // ------------------------------------------------------------------ tests
@@ -375,22 +420,29 @@ int main(int argc, char **argv)
     print_test("PPO, the warehouse's reward",
                test([&](const Observation &o) { return greedy(ppo_model, o); }, n_tests, ""),
                n_tests);
+    print_test("PPO, that reward without its shaping",
+               test([&](const Observation &o) { return greedy(unshaped_model, o); }, n_tests, ""),
+               n_tests);
     print_test("AIRL's policy",
                test([&](const Observation &o) { return greedy(airl_model, o); }, n_tests, ""),
                n_tests);
-    print_test("PPO, the reward AIRL recovered",
-               test([&](const Observation &o) { return greedy(learned_model, o); }, n_tests,
+    print_test("PPO, AIRL's reward g",
+               test([&](const Observation &o) { return greedy(learned_model, o); }, n_tests, ""),
+               n_tests);
+    print_test("PPO, g with AIRL's shaping h",
+               test([&](const Observation &o) { return greedy(shaped_model, o); }, n_tests,
                     "learned_reward.csv"),
                n_tests);
     std::printf("   steps: the mean steps of the episodes that reached the goal\n\n");
 
     // ------------------------------------------------------------------ the reward
-    std::printf("4. The reward AIRL recovered, g, on a grid of 0.1 m of the free floor\n");
+    std::printf("4. The reward AIRL recovered, g, and its shaping, h, on a grid of 0.1 m of the "
+                "free floor\n");
     {
         const auto env = made();
         std::ofstream map("reward_map.csv");
-        map << "x,y,g,distance\n";
-        std::vector<real_t> gs, ds;
+        map << "x,y,g,distance,h\n";
+        std::vector<real_t> gs, ds, hs;
         for (real_t x = 0.05; x < env.world().width(); x += 0.1)
         {
             for (real_t y = 0.05; y < env.world().height(); y += 0.1)
@@ -399,35 +451,44 @@ int main(int argc, char **argv)
                 {
                     continue;
                 }
+                // a cell the robot cannot reach has a distance of a million metres
                 const auto d = env.distance_to_goal(x, y);
-                if (!std::isfinite(d))
+                if (!(d < 1.0e5))
                 {
                     continue;
                 }
                 const Observation s{x / 8.0, y / 5.0, 1.0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
                 const auto g = discriminator.reward(s);
-                map << x << "," << y << "," << g << "," << d << "\n";
+                map << x << "," << y << "," << g << "," << d << "," << discriminator.shaping(s)
+                    << "\n";
                 gs.push_back(g);
+                hs.push_back(discriminator.shaping(s));
                 ds.push_back(d);
             }
         }
-        // the correlation of g with the distance to the goal, which the true reward pays to cut
-        const auto n = static_cast<real_t>(gs.size());
-        real_t mg = 0.0, md = 0.0;
-        for (std::size_t i = 0; i < gs.size(); ++i)
+        // the correlation with the distance to the goal, which the true reward pays to cut
+        const auto correlation = [&ds](const std::vector<real_t> &v)
         {
-            mg += gs[i] / n;
-            md += ds[i] / n;
-        }
-        real_t sgd = 0.0, sgg = 0.0, sdd = 0.0;
-        for (std::size_t i = 0; i < gs.size(); ++i)
-        {
-            sgd += (gs[i] - mg) * (ds[i] - md);
-            sgg += (gs[i] - mg) * (gs[i] - mg);
-            sdd += (ds[i] - md) * (ds[i] - md);
-        }
-        std::printf("   %lu cells; correlation of g with the distance to the goal: %.2f\n",
-                    gs.size(), sgd / std::sqrt(sgg * sdd));
+            const auto n = static_cast<real_t>(v.size());
+            real_t mv = 0.0, md = 0.0;
+            for (std::size_t i = 0; i < v.size(); ++i)
+            {
+                mv += v[i] / n;
+                md += ds[i] / n;
+            }
+            real_t svd = 0.0, svv = 0.0, sdd = 0.0;
+            for (std::size_t i = 0; i < v.size(); ++i)
+            {
+                svd += (v[i] - mv) * (ds[i] - md);
+                svv += (v[i] - mv) * (v[i] - mv);
+                sdd += (ds[i] - md) * (ds[i] - md);
+            }
+            return svd / std::sqrt(svv * sdd);
+        };
+        std::printf(
+            "   %lu cells the robot can reach; correlation with the distance to the goal: g %.2f, "
+            "h %.2f (facing east)\n",
+            gs.size(), correlation(gs), correlation(hs));
         std::printf("   g at the start of a demonstration %+.3f, at the goal %+.3f\n",
                     discriminator.reward(demos[0].states.front()),
                     discriminator.reward(demos[0].states.back()));

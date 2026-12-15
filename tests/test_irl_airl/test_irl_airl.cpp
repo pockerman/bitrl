@@ -132,6 +132,25 @@ TEST(TestAIRLDiscriminator, FIsTheRewardAndTheShaping)
                 discriminator.reward(next) - discriminator.shaping(s), 1e-5);
 }
 
+TEST(TestAIRLDiscriminator, TheRewardAndTheShapingReadTheirOwnComponents)
+{
+    torch::set_num_threads(1);
+    const auto demos = expert_demonstrations(1);
+    AIRLDiscriminatorConfig config;
+    config.inputs = {0};                  // g: the position of the cart only
+    config.shaping_inputs = {0, 1, 2, 3}; // h: the whole state
+    AIRLDiscriminator discriminator(demos, 4, 2, config);
+
+    auto s = demos[0].states[5];
+    auto other = s;
+    other[2] += 0.05; // another angle of the pole, the same position of the cart
+    EXPECT_DOUBLE_EQ(discriminator.reward(s), discriminator.reward(other));
+    EXPECT_NE(discriminator.shaping(s), discriminator.shaping(other));
+
+    config.shaping_inputs = {4};
+    EXPECT_THROW(AIRLDiscriminator(demos, 4, 2, config), std::invalid_argument);
+}
+
 TEST(TestAIRLDiscriminator, TellsTheExpertFromACoin)
 {
     torch::set_num_threads(1);
