@@ -194,6 +194,7 @@ These need _bitsim_ built with Chrono.
 <table>
   <tr>
     <td width="50%" align="center"><a href="examples/15_inverse_rl/expert_demonstrations/expert_demonstrations.md"><img src="examples/15_inverse_rl/expert_demonstrations/expert_demonstrations.gif" alt="The expert keeps to the roads; a policy whose reward only wants the goal goes straight through grass and water"></a><br>An expert and its demonstrations: a grid of terrain with a reward made of features, recorded episodes, and what they say about the reward</td>
+    <td width="50%" align="center"><a href="examples/15_inverse_rl/behaviour_cloning/behaviour_cloning.md"><img src="examples/15_inverse_rl/behaviour_cloning/behaviour_cloning.gif" alt="From starts the expert never used, its clone wanders into the grass"></a><br>Behaviour cloning, and where it breaks: a table that cannot guess, a network that can, and DAgger</td>
   </tr>
 </table>
 
