@@ -139,7 +139,8 @@ recorded from any policy and saved as CSV, and an environment with its reward re
 learned one; behaviour cloning, with a table and with a network, and DAgger; apprenticeship
 learning, which matches the expert's feature expectations; maximum-entropy IRL, which recovers
 the expert's reward and takes it to a new grid, with a linear reward and with a network; GAIL,
-which imitates without the dynamics, by a game between a discriminator and PPO.
+which imitates without the dynamics, by a game between a discriminator and PPO; and AIRL, which
+recovers a robot's reward from a scripted controller for a new policy to train on.
 
 - \ref bitrl_example_expert_demonstrations
 - \ref bitrl_example_behaviour_cloning
@@ -147,3 +148,4 @@ which imitates without the dynamics, by a game between a discriminator and PPO.
 - \ref bitrl_example_max_entropy_irl
 - \ref bitrl_example_deep_max_entropy_irl
 - \ref bitrl_example_gail_cartpole
+- \ref bitrl_example_airl_warehouse

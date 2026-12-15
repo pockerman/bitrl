@@ -6,3 +6,4 @@ bitrl_add_example(apprenticeship_learning SMOKE_TEST SMOKE_ARGS --demonstrations
 bitrl_add_example(max_entropy_irl SMOKE_TEST SMOKE_ARGS --demonstrations 5 --iterations 5)
 bitrl_add_example(deep_max_entropy_irl SMOKE_TEST SMOKE_ARGS --demonstrations 5 --iterations 5)
 bitrl_add_example(gail_cartpole SMOKE_TEST SMOKE_ARGS --demonstrations 2 --episodes 10)
+bitrl_add_example(airl_warehouse SMOKE_TEST SMOKE_ARGS --demonstrations 2 --iterations 2 --tests 2)
