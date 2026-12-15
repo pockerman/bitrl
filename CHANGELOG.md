@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.12.0](https://github.com/pockerman/bitrl/compare/v13.11.0...v13.12.0) (2026-12-15)
+
+
+### Features
+
+* **irl:** deep maximum-entropy IRL, and the objective MaxEnt ascends ([#309](https://github.com/pockerman/bitrl/issues/309)) ([90a0e02](https://github.com/pockerman/bitrl/commit/90a0e0242393aebb12f8e18413116e7b799eeae7))
+
 ## [13.11.0](https://github.com/pockerman/bitrl/compare/v13.10.0...v13.11.0) (2026-12-15)
 
 
