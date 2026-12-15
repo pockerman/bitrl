@@ -37,9 +37,12 @@ template <typename Env> Env made(const std::unordered_map<std::string, std::any>
     return env;
 }
 
+// only the last time step of an episode carries "truncated"
 bool truncated(const bitrl::TimeStep<uint_t> &step)
 {
-    return step.template get_extra<bool>("truncated");
+    const auto &info = step.info();
+    const auto itr = info.find("truncated");
+    return itr != info.end() && std::any_cast<bool>(itr->second);
 }
 
 // a two-state model: action 0 stays, action 1 moves to state 1, which is terminal
@@ -186,6 +189,8 @@ TEST(TestTiger, EpisodesAreCutShortAndRepeatForTheSameSeed)
             seen.push_back(env.hidden_state());
             EXPECT_EQ(step.last(), i == 4);
             EXPECT_EQ(truncated(step), i == 4);
+            // only the last time step has "truncated" in its information
+            EXPECT_EQ(step.info().count("truncated"), i == 4 ? 1u : 0u);
         }
         EXPECT_THROW(env.step(Tiger::LISTEN), std::logic_error);
         return seen;
@@ -246,6 +251,7 @@ TEST(TestTMaze, TheSignSaysWhereTheGoalIs)
         EXPECT_DOUBLE_EQ(end.reward(), TMaze::GOAL_REWARD);
         EXPECT_TRUE(end.last());
         EXPECT_FALSE(truncated(end));
+        EXPECT_EQ(end.info().count("truncated"), 1u);
         EXPECT_EQ(env.hidden_state(), env.terminal_state());
     }
 }

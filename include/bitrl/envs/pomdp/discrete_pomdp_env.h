@@ -25,8 +25,9 @@ namespace envs::pomdp
 /// The agent sees an observation, an integer less than `NObservations`, and takes an action, an
 /// integer less than `NActions`. The state is hidden; hidden_state() returns it. The episode
 /// ends when the process reaches a terminal state, or is cut short after the `max_steps` make()
-/// option, with `"truncated"` true in the information of the last time step. Every time step
-/// carries the discount of the model.
+/// option, with `"truncated"` true in the information of the last time step. Only the last
+/// time step of an episode has `"truncated"` in its information; it is false there when the
+/// episode reached a terminal state. Every time step carries the discount of the model.
 ///
 /// reset(seed) starts the same episode for the same seed: the random numbers come from a
 /// std::mt19937_64, which gives the same numbers on every platform, and are turned into
@@ -212,9 +213,17 @@ DiscretePOMDPEnv<NObservations, NActions>::step(const action_type &action)
     const bool terminal = model_.is_terminal(state_);
     const bool truncated = !terminal && n_steps_ >= max_steps_;
     finished_ = terminal || truncated;
-    this->get_current_time_step_() =
-        time_step_type(finished_ ? TimeStepTp::LAST : TimeStepTp::MID, r, o, model_.discount(),
-                       {{"truncated", std::any(truncated)}});
+    // only the last time step carries "truncated": an empty information map costs nothing to
+    // build or copy, and a step is cheap enough that a map on every step was most of its cost
+    if (finished_)
+    {
+        this->get_current_time_step_() = time_step_type(TimeStepTp::LAST, r, o, model_.discount(),
+                                                        {{"truncated", std::any(truncated)}});
+    }
+    else
+    {
+        this->get_current_time_step_() = time_step_type(TimeStepTp::MID, r, o, model_.discount());
+    }
     return this->get_current_time_step_();
 }
 
