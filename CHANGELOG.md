@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.13.0](https://github.com/pockerman/bitrl/compare/v13.12.0...v13.13.0) (2026-12-15)
+
+
+### Features
+
+* **irl:** GAIL with bitrl's PPO, on CartPole ([#311](https://github.com/pockerman/bitrl/issues/311)) ([6350ef8](https://github.com/pockerman/bitrl/commit/6350ef8cc53092bfaaa6be66f800dbe149d29f61))
+
 ## [13.12.0](https://github.com/pockerman/bitrl/compare/v13.11.0...v13.12.0) (2026-12-15)
 
 
