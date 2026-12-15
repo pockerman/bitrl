@@ -198,6 +198,7 @@ These need _bitsim_ built with Chrono.
   </tr>
   <tr>
     <td width="50%" align="center"><a href="examples/15_inverse_rl/apprenticeship_learning/apprenticeship_learning.md"><img src="examples/15_inverse_rl/apprenticeship_learning/apprenticeship_learning.gif" alt="From new starts, the policy apprenticeship learning found heads for the goal; a cloning table wanders"></a><br>Apprenticeship learning: a policy that matches the expert's feature expectations, and acts where the expert never went</td>
+    <td width="50%" align="center"><a href="examples/15_inverse_rl/max_entropy_irl/max_entropy_irl.md"><img src="examples/15_inverse_rl/max_entropy_irl/max_entropy_irl.gif" alt="On a new grid, the reward maximum-entropy IRL recovered leads straight through the lake; the true reward goes round on the road"></a><br>Maximum-entropy IRL: the expert's reward, recovered and taken to a grid it never saw</td>
   </tr>
 </table>
 

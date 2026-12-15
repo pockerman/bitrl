@@ -2,9 +2,8 @@
 #define BITRL_RL_IRL_APPRENTICESHIP_LEARNING_H
 
 #include "bitrl/base/bitrl_types.h"
-#include "bitrl/envs/irl/learned_reward.h"
-#include "bitrl/rl/algorithms/dp/value_iteration.h"
 #include "bitrl/rl/irl/expected_visits.h"
+#include "bitrl/rl/irl/planning.h"
 
 #include <algorithm>
 #include <limits>
@@ -154,29 +153,7 @@ DynMat<real_t> ApprenticeshipLearning::best_policy(const Env &env, const DynMat<
                                                    const DynVec<real_t> &weights) const
 {
     const DynVec<real_t> rewards = (features * weights.transpose()).transpose();
-    auto reward = [&rewards](uint_t s_next) { return rewards[s_next]; };
-    typedef envs::irl::LearnedReward<Env, decltype(reward)> learned_type;
-    learned_type learned(env, reward);
-
-    algos::dp::ValueIterationConfig vi;
-    vi.gamma = config_.gamma;
-    vi.tolerance = config_.tolerance;
-    algos::dp::ValueIteration<learned_type> solver(vi);
-    solver.actions_before_training_begins(learned);
-    for (uint_t sweep = 0; sweep < 100000; ++sweep)
-    {
-        if (solver.on_training_episode(learned, sweep).stop_training)
-        {
-            break;
-        }
-    }
-    const auto policy = solver.build_policy(learned);
-    std::vector<uint_t> actions(env.n_states());
-    for (uint_t s = 0; s < env.n_states(); ++s)
-    {
-        actions[s] = policy.on_state(s);
-    }
-    return deterministic_policy(actions, env.n_actions());
+    return optimal_policy(env, rewards, config_.gamma, config_.tolerance);
 }
 
 template <typename Env>
