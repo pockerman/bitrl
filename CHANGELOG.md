@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.8.0](https://github.com/pockerman/bitrl/compare/v13.7.2...v13.8.0) (2026-12-15)
+
+
+### Features
+
+* **irl:** demonstrations, a linear reward, a learned-reward wrapper and a grid of terrain ([#298](https://github.com/pockerman/bitrl/issues/298)) ([4b4d5ec](https://github.com/pockerman/bitrl/commit/4b4d5ec9b7950110885f3f9ba18e166d0454d3ad))
+
 ## [13.7.2](https://github.com/pockerman/bitrl/compare/v13.7.1...v13.7.2) (2026-12-15)
 
 
