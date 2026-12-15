@@ -129,6 +129,7 @@ model and in Project Chrono.
 - \ref bitrl_example_recurrent_ppo
 - \ref bitrl_example_asymmetric_ppo
 - \ref bitrl_example_warehouse_robot
+- \ref bitrl_example_chrono_warehouse_robot
 
 ## Inverse reinforcement learning
 
@@ -138,4 +139,3 @@ recorded from any policy and saved as CSV, and an environment with its reward re
 learned one.
 
 - \ref bitrl_example_expert_demonstrations
-- \ref bitrl_example_chrono_warehouse_robot
