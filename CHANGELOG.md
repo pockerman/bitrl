@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.11.0](https://github.com/pockerman/bitrl/compare/v13.10.0...v13.11.0) (2026-12-15)
+
+
+### Features
+
+* **irl:** maximum-entropy IRL, soft value iteration and the expected value difference ([#307](https://github.com/pockerman/bitrl/issues/307)) ([4ddd2d0](https://github.com/pockerman/bitrl/commit/4ddd2d0603d391794a1b63824c8f34f1d6355037))
+
 ## [13.10.0](https://github.com/pockerman/bitrl/compare/v13.9.0...v13.10.0) (2026-12-15)
 
 
