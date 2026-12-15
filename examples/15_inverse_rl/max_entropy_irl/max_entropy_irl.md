@@ -40,18 +40,25 @@ reward has to outweigh that bonus to make the goal attractive.
 
 ## Fitting the reward
 
-The discounted log-likelihood of the demonstrations,
-\f$L(w) = \frac{1}{m} \sum_i \sum_t \gamma^t \log \pi_w(a^i_t \mid s^i_t)\f$, has the gradient
+The weights are fitted by gradient ascent on the dual of the problem of maximum entropy,
 
 \f[
-\nabla_w L = \hat\mu_E - \mu(\pi_w),
+g(w) = w^\top \hat\mu_E - \mathbb{E}_{s_0}\left[V_w(s_0)\right],
+\qquad
+\nabla_w g = \hat\mu_E - \mu(\pi_w),
 \f]
 
-the expert's feature expectations less those of the soft policy, which
+which is concave in \f$w\f$. Its gradient is the expert's feature expectations less those of the
+soft policy, which
 \ref bitrl::rl::irl::expected_visits "expected_visits" computes exactly from the dynamics. Each
 step of \ref bitrl::rl::irl::MaxEntIRL "MaxEntIRL" is one soft value iteration, one
 `expected_visits` and one step of gradient ascent. At the optimum the feature expectations match,
 as in apprenticeship learning, but the result is now a single reward.
+
+When the dynamics are deterministic, \f$g\f$ is the discounted log-likelihood of the
+demonstrations, \f$\frac{1}{m} \sum_i \sum_t \gamma^t \log \pi_w(a^i_t \mid s^i_t)\f$. On this
+grid, where a step slips one time in ten, it is that likelihood with every next state averaged over
+the dynamics, and the example prints the likelihood itself, as a diagnostic.
 
 @code{.cpp}
 MaxEntIRLConfig config;
@@ -82,10 +89,12 @@ and ends at 0.099: on its own grid the recovered reward is nearly as good as the
 well.)
 
 It does not converge: the gradient is still 0.37 after 200 steps, and the weights are still
-growing. That is the model, not the optimiser. The expert is deterministic, the best policy of the
-true reward, and a soft policy only becomes deterministic as its weights go to infinity, so the
-likelihood keeps rising with their scale. The weights it stops at are 10.8 times the length of the
-true ones.
+growing, to 10.8 times the length of the true ones. That is the data, not the optimiser. The 50
+demonstrations reach the goal sooner than any policy can on average: their discounted count of the
+goal is 0.547, and no policy's is more than 0.524, because 32 of them drew the start nearer the goal
+instead of the 25 expected. No reward makes a soft policy match counts that no policy reaches, so
+\f$g\f$ has no maximum and keeps rising as the weights grow. A deterministic expert pushes the same
+way, since a soft policy only becomes deterministic as its weights go to infinity.
 
 The recovered reward is \f$(-7.24, -9.77, -9.76, +1.34)\f$ for road, grass, water and the goal.
 Its direction has a cosine of 0.64 with the true weights, a little better than the 0.59 of the last

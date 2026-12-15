@@ -138,9 +138,10 @@ of terrain with known dynamics and a reward made of the features of its cells, d
 recorded from any policy and saved as CSV, and an environment with its reward replaced by a
 learned one; behaviour cloning, with a table and with a network, and DAgger; apprenticeship
 learning, which matches the expert's feature expectations; maximum-entropy IRL, which recovers
-the expert's reward and takes it to a new grid.
+the expert's reward and takes it to a new grid, with a linear reward and with a network.
 
 - \ref bitrl_example_expert_demonstrations
 - \ref bitrl_example_behaviour_cloning
 - \ref bitrl_example_apprenticeship_learning
 - \ref bitrl_example_max_entropy_irl
+- \ref bitrl_example_deep_max_entropy_irl
