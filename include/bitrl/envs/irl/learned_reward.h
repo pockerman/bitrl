@@ -20,8 +20,11 @@ namespace envs::irl
 /// \brief An environment with its reward replaced by a learned one: what a policy is trained on
 /// once inverse RL has recovered a reward.
 ///
-/// The reward is any callable, either of the state the step enters, `reward(s_next)`, or of the
-/// whole step, `reward(s, a, s_next)`. step() returns the time step of the environment with the
+/// The reward is any callable, either of the state the step enters, `reward(s_next)`, of the
+/// whole step, `reward(s, a, s_next)`, or of the whole step and whether it ended the episode at a
+/// terminal state, `reward(s, a, s_next, terminal)`: a step that ends the episode because it ran
+/// out of steps, with `"truncated"` true in the information of its time step, is not terminal.
+/// step() returns the time step of the environment with the
 /// learned reward in place of the true one, which last_true_reward() still gives. If the
 /// environment gives its dynamics with `p(s, a)`, as a tabular one does for value iteration, the
 /// wrapper gives them too, with the learned reward in every outcome, so value iteration solves
@@ -49,9 +52,11 @@ template <typename Env, typename RewardFn> class LearnedReward
 
     static_assert(std::is_invocable_r_v<real_t, const RewardFn &, const state_type &> ||
                       std::is_invocable_r_v<real_t, const RewardFn &, const state_type &,
-                                            const action_type &, const state_type &>,
-                  "the reward takes the state a step enters, or the state, the action and the "
-                  "state the step enters");
+                                            const action_type &, const state_type &> ||
+                      std::is_invocable_r_v<real_t, const RewardFn &, const state_type &,
+                                            const action_type &, const state_type &, bool>,
+                  "the reward takes the state a step enters; or the state, the action and the "
+                  "state the step enters; or those and whether the step ended the episode");
 
     LearnedReward(Env env, RewardFn reward) : env_(std::move(env)), reward_(std::move(reward)) {}
 
@@ -79,7 +84,7 @@ template <typename Env, typename RewardFn> class LearnedReward
     {
         const auto inner = env_.step(action);
         auto s_next = inner.observation();
-        const auto r = reward_of_(state_, action, s_next);
+        const auto r = reward_of_(state_, action, s_next, inner.done() && !truncated_(inner));
         last_true_reward_ = inner.reward();
         state_ = std::move(s_next);
         auto info = inner.info();
@@ -97,7 +102,8 @@ template <typename Env, typename RewardFn> class LearnedReward
         auto outcomes = env_.p(s, action);
         for (auto &outcome : outcomes)
         {
-            std::get<2>(outcome) = reward_of_(s, action, std::get<1>(outcome));
+            std::get<2>(outcome) =
+                reward_of_(s, action, std::get<1>(outcome), std::get<3>(outcome));
         }
         return outcomes;
     }
@@ -131,12 +137,24 @@ template <typename Env, typename RewardFn> class LearnedReward
         return inner;
     }
 
+    template <typename InnerTimeStep> static bool truncated_(const InnerTimeStep &step)
+    {
+        const auto &info = step.info();
+        const auto itr = info.find("truncated");
+        return itr != info.end() && std::any_cast<bool>(itr->second);
+    }
+
     template <typename S, typename A, typename SNext>
-    real_t reward_of_(const S &s, const A &a, const SNext &s_next) const
+    real_t reward_of_(const S &s, const A &a, const SNext &s_next, bool terminal) const
     {
         const state_type next = s_next;
         if constexpr (std::is_invocable_r_v<real_t, const RewardFn &, const state_type &,
-                                            const action_type &, const state_type &>)
+                                            const action_type &, const state_type &, bool>)
+        {
+            return reward_(s, a, next, terminal);
+        }
+        else if constexpr (std::is_invocable_r_v<real_t, const RewardFn &, const state_type &,
+                                                 const action_type &, const state_type &>)
         {
             return reward_(s, a, next);
         }
