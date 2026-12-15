@@ -118,7 +118,8 @@ Environments the agent sees only in part: the wrappers in `bitrl/envs/pomdp` hid
 an observation, add noise to it, or give the agent the last few observations; Tiger, the T-maze
 and the hallway give their model; a belief kept with Bayes' rule, and QMDP and point-based value
 iteration that plan with it; POMCP, which plans by simulation with a belief of particles; and what
-a policy needs to remember to act in them, a window of observations or a memory that PPO trains, with a critic that may read the full state; and a robot in a warehouse that acts with a memory or with a particle filter.
+a policy needs to remember to act in them, a window of observations or a memory that PPO trains, with a critic that may read the full state; and a robot in a warehouse that acts with a memory or with a particle filter, in a kinematic
+model and in Project Chrono.
 
 - \ref bitrl_example_masked_cart_pole
 - \ref bitrl_example_tiger
@@ -128,3 +129,4 @@ a policy needs to remember to act in them, a window of observations or a memory 
 - \ref bitrl_example_recurrent_ppo
 - \ref bitrl_example_asymmetric_ppo
 - \ref bitrl_example_warehouse_robot
+- \ref bitrl_example_chrono_warehouse_robot
