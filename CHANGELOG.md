@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.8.1](https://github.com/pockerman/bitrl/compare/v13.8.0...v13.8.1) (2026-12-15)
+
+
+### Documentation
+
+* **examples:** list the Chrono warehouse robot under partial observability ([#301](https://github.com/pockerman/bitrl/issues/301)) ([d6d721e](https://github.com/pockerman/bitrl/commit/d6d721e78c57c164a175715536e93ef556a6d8cb))
+
 ## [13.8.0](https://github.com/pockerman/bitrl/compare/v13.7.2...v13.8.0) (2026-12-15)
 
 
