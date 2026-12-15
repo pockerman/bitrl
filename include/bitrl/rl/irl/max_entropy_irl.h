@@ -19,6 +19,34 @@ namespace rl::irl
 {
 
 ///
+/// \brief The discounted log-likelihood of `demonstrations` under the tabular policy `policy`, a
+/// row a state, on average over the episodes:
+/// \f$\frac{1}{m} \sum_i \sum_t \gamma^t \log \pi(a^i_t \mid s^i_t)\f$. Throws
+/// std::invalid_argument for no demonstrations.
+///
+template <std::integral StateType, std::integral ActionType>
+real_t log_likelihood(const DynMat<real_t> &policy,
+                      const Demonstrations<StateType, ActionType> &demonstrations, real_t gamma)
+{
+    if (demonstrations.empty())
+    {
+        throw std::invalid_argument("log_likelihood: no demonstrations");
+    }
+    real_t total = 0.0;
+    for (const auto &t : demonstrations)
+    {
+        real_t discount = 1.0;
+        for (std::size_t i = 0; i < t.actions.size(); ++i)
+        {
+            total += discount * std::log(policy(static_cast<Eigen::Index>(t.states[i]),
+                                                static_cast<Eigen::Index>(t.actions[i])));
+            discount *= gamma;
+        }
+    }
+    return total / static_cast<real_t>(demonstrations.size());
+}
+
+///
 /// \brief The settings of MaxEntIRL
 ///
 struct MaxEntIRLConfig
@@ -72,6 +100,11 @@ struct MaxEntIRLResult
     /// The norm of the gradient at every step
     std::vector<real_t> gradient_norms;
 
+    /// The objective that the steps ascend at every step,
+    /// \f$g(w) = w^\top \hat\mu_E - \mathbb{E}_{s_0}[V_w(s_0)] - \frac{\lambda}{2}\lVert w
+    /// \rVert^2\f$
+    std::vector<real_t> objectives;
+
     /// The discounted log-likelihood of the demonstrations under the soft policy at every step,
     /// on average over the episodes. Empty when fit() is given feature expectations, not
     /// demonstrations.
@@ -90,15 +123,22 @@ struct MaxEntIRLResult
 /// with probability \f$\pi_w(a \mid s) = e^{Q_w(s, a) - V_w(s)}\f$, the soft policy of the reward
 /// \f$R_w(s') = w^\top \phi(s')\f$ that soft_value_iteration() computes. Of all the policies whose
 /// feature expectations match the expert's, this one commits to nothing more: it has the largest
-/// causal entropy. Maximizing the discounted log-likelihood of the demonstrations under it is
-/// gradient ascent with the gradient
+/// causal entropy. The weights are found by gradient ascent on
 /// \f[
-/// \nabla_w L = \hat\mu_E - \mu(\pi_w),
+/// g(w) = w^\top \hat\mu_E - \mathbb{E}_{s_0}\left[V_w(s_0)\right],
+/// \qquad
+/// \nabla_w g = \hat\mu_E - \mu(\pi_w),
 /// \f]
-/// the expert's feature expectations less those of the soft policy, which expected_visits()
-/// computes from the known dynamics. At the optimum the two match, as in apprenticeship learning,
-/// but here the result is a reward, one that can be taken to another environment with the same
-/// features.
+/// the dual of the problem of maximum entropy: \f$g\f$ is concave, and its gradient is the
+/// expert's feature expectations less those of the soft policy, which expected_visits() computes
+/// from the known dynamics. At the optimum the two match, as in apprenticeship learning, but here
+/// the result is a reward, one that can be taken to another environment with the same features.
+///
+/// When the dynamics are deterministic and the episodes start as `start` says, \f$g\f$ is the
+/// discounted log-likelihood of the demonstrations under \f$\pi_w\f$. With random dynamics it is
+/// that likelihood with every next state averaged over the dynamics instead of drawn, and the
+/// likelihood of the demonstrations as they were drawn, which log_likelihood() gives, need not
+/// rise at every step.
 ///
 /// The environment is tabular with known dynamics, `p(s, a)`. The feature expectations count the
 /// states the steps enter, as feature_expectations() of demonstrations does.
@@ -161,22 +201,7 @@ class MaxEntIRL
     real_t log_likelihood(const DynMat<real_t> &policy,
                           const Demonstrations<StateType, ActionType> &demonstrations) const
     {
-        if (demonstrations.empty())
-        {
-            throw std::invalid_argument("MaxEntIRL: no demonstrations");
-        }
-        real_t total = 0.0;
-        for (const auto &t : demonstrations)
-        {
-            real_t discount = 1.0;
-            for (std::size_t i = 0; i < t.actions.size(); ++i)
-            {
-                total += discount * std::log(policy(static_cast<Eigen::Index>(t.states[i]),
-                                                    static_cast<Eigen::Index>(t.actions[i])));
-                discount *= config_.gamma;
-            }
-        }
-        return total / static_cast<real_t>(demonstrations.size());
+        return irl::log_likelihood(policy, demonstrations, config_.gamma);
     }
 
   private:
@@ -212,8 +237,11 @@ MaxEntIRLResult MaxEntIRL::fit_(const Env &env, const DynMat<real_t> &features,
     {
         result.weight_history.push_back(w);
         result.rewards = (features * w.transpose()).transpose();
-        result.policy =
-            soft_value_iteration(env, result.rewards, config_.gamma, config_.soft_tolerance).policy;
+        const auto soft =
+            soft_value_iteration(env, result.rewards, config_.gamma, config_.soft_tolerance);
+        result.policy = soft.policy;
+        result.objectives.push_back(w.dot(expert) - start.dot(soft.values) -
+                                    0.5 * config_.l2 * w.squaredNorm());
         result.feature_expectations =
             expected_visits(env, result.policy, start, config_.gamma, config_.horizon) * features;
         if (demonstrations != nullptr)
