@@ -128,3 +128,12 @@ a policy needs to remember to act in them, a window of observations or a memory 
 - \ref bitrl_example_recurrent_ppo
 - \ref bitrl_example_asymmetric_ppo
 - \ref bitrl_example_warehouse_robot
+
+## Inverse reinforcement learning
+
+Rewards recovered from the demonstrations of an expert, and the policies trained on them: a grid
+of terrain with known dynamics and a reward made of the features of its cells, demonstrations
+recorded from any policy and saved as CSV, and an environment with its reward replaced by a
+learned one.
+
+- \ref bitrl_example_expert_demonstrations

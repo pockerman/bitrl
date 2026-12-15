@@ -186,6 +186,14 @@ These need _bitsim_ built with Chrono.
   </tr>
 </table>
 
+### Inverse reinforcement learning
+
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="examples/15_inverse_rl/expert_demonstrations/expert_demonstrations.md"><img src="examples/15_inverse_rl/expert_demonstrations/expert_demonstrations.gif" alt="The expert keeps to the roads; a policy whose reward only wants the goal goes straight through grass and water"></a><br>An expert and its demonstrations: a grid of terrain with a reward made of features, recorded episodes, and what they say about the reward</td>
+  </tr>
+</table>
+
 ## Installation
 
 bitrl needs
