@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.7.0](https://github.com/pockerman/bitrl/compare/v13.6.0...v13.7.0) (2026-12-15)
+
+
+### Features
+
+* **examples:** warehouse robot task in Project Chrono ([#293](https://github.com/pockerman/bitrl/issues/293)) ([eb43e4b](https://github.com/pockerman/bitrl/commit/eb43e4b1f1980c902ee8b839e002f312ffd770b1))
+
 ## [13.6.0](https://github.com/pockerman/bitrl/compare/v13.5.0...v13.6.0) (2026-12-14)
 
 
