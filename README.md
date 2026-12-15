@@ -202,6 +202,7 @@ These need _bitsim_ built with Chrono.
   </tr>
   <tr>
     <td width="50%" align="center"><a href="examples/15_inverse_rl/deep_max_entropy_irl/deep_max_entropy_irl.md"><img src="examples/15_inverse_rl/deep_max_entropy_irl/deep_max_entropy_irl.gif" alt="On a new grid, the deep reward's policy keeps nearer the expert's road than the linear reward's, which cuts through a marsh"></a><br>Deep maximum-entropy IRL: a reward network for marshes, which no weighted sum of the features can express</td>
+    <td width="50%" align="center"><a href="examples/15_inverse_rl/gail_cartpole/gail_cartpole.md"><img src="examples/15_inverse_rl/gail_cartpole/gail_cartpole.gif" alt="The expert and the GAIL policy keep the pole up; GAIL with the logit reward drops it"></a><br>GAIL on CartPole: PPO trained on a discriminator's reward, and why its sign matters</td>
   </tr>
 </table>
 
