@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.7.2](https://github.com/pockerman/bitrl/compare/v13.7.1...v13.7.2) (2026-12-15)
+
+
+### Documentation
+
+* **examples:** a page for the Chrono warehouse robot ([#297](https://github.com/pockerman/bitrl/issues/297)) ([7fa6143](https://github.com/pockerman/bitrl/commit/7fa61435e189c8d9b35dd88e216ef5d0b3c404af))
+
 ## [13.7.1](https://github.com/pockerman/bitrl/compare/v13.7.0...v13.7.1) (2026-12-15)
 
 
