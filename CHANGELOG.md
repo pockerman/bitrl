@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.10.0](https://github.com/pockerman/bitrl/compare/v13.9.0...v13.10.0) (2026-12-15)
+
+
+### Features
+
+* **irl:** apprenticeship learning by the projection method ([#305](https://github.com/pockerman/bitrl/issues/305)) ([70ee8a9](https://github.com/pockerman/bitrl/commit/70ee8a9b98dca0c37fa4f14c30f94588059e4555))
+
 ## [13.9.0](https://github.com/pockerman/bitrl/compare/v13.8.1...v13.9.0) (2026-12-15)
 
 
