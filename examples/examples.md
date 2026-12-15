@@ -136,6 +136,7 @@ model and in Project Chrono.
 Rewards recovered from the demonstrations of an expert, and the policies trained on them: a grid
 of terrain with known dynamics and a reward made of the features of its cells, demonstrations
 recorded from any policy and saved as CSV, and an environment with its reward replaced by a
-learned one.
+learned one; behaviour cloning, with a table and with a network, and DAgger.
 
 - \ref bitrl_example_expert_demonstrations
+- \ref bitrl_example_behaviour_cloning

@@ -1,3 +1,4 @@
 # Inverse reinforcement learning: rewards recovered from the demonstrations of an expert, and the
 # policies trained on them.
 bitrl_add_example(expert_demonstrations SMOKE_TEST SMOKE_ARGS --demonstrations 5)
+bitrl_add_example(behaviour_cloning SMOKE_TEST SMOKE_ARGS --tests 10 --epochs 2)
