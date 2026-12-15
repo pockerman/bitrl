@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.9.0](https://github.com/pockerman/bitrl/compare/v13.8.1...v13.9.0) (2026-12-15)
+
+
+### Features
+
+* **irl:** behaviour cloning, tabular and with a network, and DAgger's labels ([#303](https://github.com/pockerman/bitrl/issues/303)) ([af157b8](https://github.com/pockerman/bitrl/commit/af157b8d6215e43898b0a9d251166cc9cff76aff))
+
 ## [13.8.1](https://github.com/pockerman/bitrl/compare/v13.8.0...v13.8.1) (2026-12-15)
 
 
