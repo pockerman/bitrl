@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.16.0](https://github.com/pockerman/bitrl/compare/v13.15.3...v13.16.0) (2026-12-16)
+
+
+### Features
+
+* **irl:** linear programming IRL, and a simplex method to solve it ([#325](https://github.com/pockerman/bitrl/issues/325)) ([2f736df](https://github.com/pockerman/bitrl/commit/2f736dfee8be3bb562d851b2e7f17b39a808b77a))
+
 ## [13.15.3](https://github.com/pockerman/bitrl/compare/v13.15.2...v13.15.3) (2026-12-16)
 
 
