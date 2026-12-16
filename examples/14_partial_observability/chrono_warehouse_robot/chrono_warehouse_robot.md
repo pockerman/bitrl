@@ -12,7 +12,8 @@ the estimate of a particle filter instead.
 
 **The agents do not learn this task well yet.** The best reaches the goal from 76 starts in 100,
 against 99 or 100 in the kinematic warehouse, and most of the others end in a crash. The example is
-kept as it is, with its results, as the starting point for that work.
+kept as it is, with its results, as the starting point for that work. "Possible fixes" below names two likely
+causes and what to change, untested.
 
 ![Top, the agent told its pose drives to the goal. Bottom, the same agent on the estimate of a particle filter: the filter (grey) is sure the robot is by the goal, while it is in the bottom right corner, and the robot drives into the wall.](chrono_warehouse_robot.gif)
 
@@ -68,6 +69,40 @@ number that crash:
   and the agent told its pose from 46 to 69.
 - The filter costs the agent told its pose between 1 and 16 starts. When the filter is sure of the
   wrong place, as in the GIF, the policy acts as if it were there.
+
+## Possible fixes, not yet tried
+
+Two things in the set-up may explain most of the failures. Neither has been tested: each run takes
+an hour and a half, and they are left for you to try.
+
+**PPO looks ahead too little for actions this short.** The example uses the settings of PPO, and
+the number of iterations, of \ref bitrl_example_warehouse_robot, but an action there takes half a
+second and moves the robot 0.15 m or turns it 30 degrees; here it takes 0.1 s, 0.04 m or 9
+degrees. Per action, \f$\gamma = 0.99\f$ then looks about 4 m ahead instead of the whole warehouse,
+GAE's \f$\lambda = 0.95\f$ gives credit over about 0.8 m instead of 3 m, and an episode has about
+three times as many actions, so the same number of iterations sees a third as many episodes. That
+fits the agents that do not know their pose never reaching the goal in 1000 iterations, and
+training longer helping so much. To keep the same discount per second as the kinematic warehouse,
+set in `ppo_config()`
+
+@code{.cpp}
+c.gamma = 0.998;      // 0.99 to the power 1/5
+c.gae_lambda = 0.99;  // 0.95 to the power 1/5
+@endcode
+
+**The reward pays for driving with no room to spare.** The reward for coming closer to the goal
+uses the distance on the free floor of
+\ref bitrl::envs::pomdp::WarehouseRobot "WarehouseRobot", whose free floor keeps the centre of a
+disc of 0.25 m at least 0.05 m more from the shelves: 0.30 m. All of this robot is within 0.30 m of
+the point it turns about, so the shortest way, which the reward pays for, brings it to the very
+edge of the shelves, and here any touch is a crash. That fits the agent told its pose heading the
+right way and still crashing in a third to a half of its tests. A larger clearance, 0.15 m for 10
+cm to spare, would make the reward pay for keeping away from the shelves. It is the constant
+`CLEARANCE` in `src/bitrl/envs/pomdp/warehouse_robot.cpp`, which changes the kinematic warehouse
+too; an option of `WarehouseRobot` for it would be the clean way.
+
+Try them one at a time, to see which helps: the first costs nothing in run time, and helps the
+agents that must find their way without their pose; the second should mostly cut the crashes.
 
 ## Running the example
 
