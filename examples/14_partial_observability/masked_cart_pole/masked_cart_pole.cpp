@@ -8,7 +8,7 @@
 #include "bitrl/envs/pomdp/noisy_observation.h"
 #include "bitrl/envs/pomdp/observation_history.h"
 #include "bitrl/rl/algorithms/es/evolution_strategy.h"
-#include "bitrl/rl/algorithms/es/mlp_policy.h"
+#include "bitrl/rl/policies/mlp_policy.h"
 #include "bitsim/utils/concurrency/parallel.h"
 #include "bitsim/utils/concurrency/thread_pool.h"
 
@@ -29,6 +29,7 @@ using bitrl::envs::pomdp::NoisyObservation;
 using bitrl::envs::pomdp::ObservationHistory;
 using bitsim::utils::concurrency::task_seed;
 using namespace bitrl::rl::algos::es;
+using bitrl::rl::policies::MLPPolicy;
 
 const uint_t MAX_STEPS = 500; // 10 s
 const uint_t N_TESTS = 100;

@@ -30,7 +30,7 @@ V(b) = \max_{\alpha} \sum_s \alpha(s)\, b(s),
 \f]
 
 and each vector stands for a plan, so it comes with the action that starts it. An
-\ref bitrl::rl::algos::pomdp::AlphaVectorPolicy "AlphaVectorPolicy" holds the vectors: its value
+\ref bitrl::rl::policies::AlphaVectorPolicy "AlphaVectorPolicy" holds the vectors: its value
 at a belief is the largest of them there, and its action that of the vector that gives it.
 
 @code{.cpp}

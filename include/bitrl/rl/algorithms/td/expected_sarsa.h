@@ -2,11 +2,11 @@
 #define EXPECTED_SARSA_H
 
 #include "bitrl/base/bitrl_types.h"
+#include "bitrl/envs/envs_concepts.h"
 #include "bitrl/maths/matrix_utilities.h"
 #include "bitrl/rl/algorithms/td/td_algo_base.h"
 #include "bitrl/rl/episode_info.h"
 #include "bitrl/rl/policies/max_tabular_policy.h"
-#include "bitrl/rl/worlds/envs_concepts.h"
 #include "bitsim/bitsim_consts.h"
 #include "bitsim/utils/io/csv_file_writer.h"
 

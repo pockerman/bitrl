@@ -330,6 +330,23 @@ inline std::uint64_t EvolutionStrategy::checksum() const noexcept
     return h;
 }
 
+///
+/// \brief The undiscounted return of one episode of env, reset with seed, acting with act,
+/// at most max_steps steps
+///
+template <typename EnvType, typename Act>
+real_t episode_return(EnvType &env, Act &&act, uint_t seed, uint_t max_steps)
+{
+    auto step = env.reset(seed);
+    real_t total = 0.0;
+    for (uint_t t = 0; t < max_steps && !step.done(); ++t)
+    {
+        step = env.step(act(step.observation()));
+        total += step.reward();
+    }
+    return total;
+}
+
 } // namespace rl::algos::es
 } // namespace bitrl
 

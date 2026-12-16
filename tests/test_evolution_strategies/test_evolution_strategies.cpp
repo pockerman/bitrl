@@ -2,7 +2,7 @@
 #include "bitrl/envs/classic_control/cart_pole.h"
 #include "bitrl/envs/classic_control/cart_pole_swing_up.h"
 #include "bitrl/rl/algorithms/es/evolution_strategy.h"
-#include "bitrl/rl/algorithms/es/mlp_policy.h"
+#include "bitrl/rl/policies/mlp_policy.h"
 #include "bitsim/utils/concurrency/parallel.h"
 #include "bitsim/utils/concurrency/thread_pool.h"
 
@@ -20,6 +20,7 @@ namespace
 using bitrl::real_t;
 using bitrl::uint_t;
 using namespace bitrl::rl::algos::es;
+using bitrl::rl::policies::MLPPolicy;
 
 // minus the squared distance to {1, -2, 3}: the fittest parameters are the target
 real_t to_target(const std::vector<real_t> &p, uint_t, uint_t)

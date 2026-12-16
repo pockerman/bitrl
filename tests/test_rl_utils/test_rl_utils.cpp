@@ -1,9 +1,8 @@
 #include "bitrl/base/bitrl_types.h"
-#include "bitrl/base/torch_tensor_utils.h"
 #include "bitrl/rl/algorithms/mc/mcts_node.h"
 #include "bitrl/rl/algorithms/rl_algo_config.h"
-#include "bitrl/rl/worlds/with_dynamics_mixin.h"
 #include "bitrl/utils/bitrl_traits.h"
+#include "bitrl/utils/torch_tensor_utils.h"
 
 #include <gtest/gtest.h>
 #include <torch/torch.h>
@@ -41,30 +40,6 @@ TEST(TestRLAlgoConfig, KeepsItsValues)
     EXPECT_EQ(config.n_episodes, 100u);
     EXPECT_EQ(config.n_itrs_per_episode, 10u);
     EXPECT_FALSE(config.render_environment);
-}
-
-namespace
-{
-// one state that loops back to itself with probability 1
-struct OneStateWorld final : public bitrl::rl::envs::with_dynamics_mixin
-{
-    std::vector<std::tuple<real_t, uint_t, real_t, bool>>
-    transition_dynamics(uint_t s, uint_t /*aidx*/) const override
-    {
-        return {{1.0, s, 0.5, false}};
-    }
-};
-} // namespace
-
-TEST(TestWithDynamicsMixin, GivesTheTransitions)
-{
-    static_assert(OneStateWorld::has_dynamics);
-    const OneStateWorld world;
-    const bitrl::rl::envs::with_dynamics_mixin &base = world;
-    const auto transitions = base.transition_dynamics(0, 1);
-    ASSERT_EQ(transitions.size(), 1u);
-    EXPECT_DOUBLE_EQ(std::get<0>(transitions[0]), 1.0);
-    EXPECT_EQ(std::get<1>(transitions[0]), 0u);
 }
 
 namespace

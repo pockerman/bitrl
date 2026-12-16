@@ -28,6 +28,7 @@ using bitrl::uint_t;
 using bitrl::envs::pomdp::Hallway;
 using bitrl::envs::pomdp::Tiger;
 using namespace bitrl::rl::algos::pomdp;
+using bitrl::rl::policies::AlphaVectorPolicy;
 
 typedef std::chrono::steady_clock Clock;
 

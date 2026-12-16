@@ -3,7 +3,7 @@
 
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/envs/pomdp/discrete_pomdp_model.h"
-#include "bitrl/rl/algorithms/pomdp/alpha_vector_policy.h"
+#include "bitrl/rl/policies/alpha_vector_policy.h"
 
 #include <vector>
 
@@ -20,7 +20,7 @@ struct QMDPResult
     ///
     /// \brief One alpha vector for each action a: Q(., a)
     ///
-    AlphaVectorPolicy policy;
+    policies::AlphaVectorPolicy policy;
 
     ///
     /// \brief Q(s, a) of the fully observable process, at s * n_actions + a. Its greedy

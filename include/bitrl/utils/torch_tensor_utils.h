@@ -1,5 +1,5 @@
-#ifndef TORCH_TENSOR_UTILS_H
-#define TORCH_TENSOR_UTILS_H
+#ifndef BITRL_UTILS_TORCH_TENSOR_UTILS_H
+#define BITRL_UTILS_TORCH_TENSOR_UTILS_H
 
 #include "bitrl/base/bitrl_config.h"
 
@@ -83,4 +83,4 @@ void copy_parameters_to(TorchNetType &to, const std::string &params_path)
 
 #endif
 
-#endif // TORCH_TENSOR_UTILS_H
+#endif // BITRL_UTILS_TORCH_TENSOR_UTILS_H

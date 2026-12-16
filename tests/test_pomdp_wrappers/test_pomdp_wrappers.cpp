@@ -4,7 +4,8 @@
 #include "bitrl/envs/pomdp/noisy_observation.h"
 #include "bitrl/envs/pomdp/observation_history.h"
 #include "bitrl/envs/pomdp/pomdp_concepts.h"
-#include "bitrl/rl/algorithms/es/mlp_policy.h"
+#include "bitrl/rl/algorithms/es/evolution_strategy.h"
+#include "bitrl/rl/policies/mlp_policy.h"
 
 #include <gtest/gtest.h>
 

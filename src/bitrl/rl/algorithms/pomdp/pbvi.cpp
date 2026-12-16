@@ -13,6 +13,9 @@ namespace bitrl
 namespace rl::algos::pomdp
 {
 
+using policies::AlphaVector;
+using policies::AlphaVectorPolicy;
+
 namespace
 {
 using envs::pomdp::DiscretePOMDPModel;

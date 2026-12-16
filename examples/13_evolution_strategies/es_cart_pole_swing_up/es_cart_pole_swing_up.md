@@ -17,7 +17,7 @@ other, so they all run at the same time, on all the threads.
 Nothing beyond bitrl. The task is
 \ref bitrl::envs::classic_control::CartPoleSwingUp "CartPoleSwingUp", simulated in the example's own
 process with bitsim's cart-pole dynamics, and the policy is an
-\ref bitrl::rl::algos::es::MLPPolicy "MLPPolicy", a small network that needs no libtorch.
+\ref bitrl::rl::policies::MLPPolicy "MLPPolicy", a small network that needs no libtorch.
 
 ## The task
 
