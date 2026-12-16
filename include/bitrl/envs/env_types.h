@@ -45,13 +45,13 @@ struct ScalarDiscreteEnv
     ///
     /// \brief A random action, in [action_start, action_end)
     ///
-    static action_type sample_action() { return action_space::sample(false); }
+    static action_type sample_action() { return action_space::sample(); }
 
     ///
     /// \brief A random action, in [action_start, action_end)
     /// \param seed The seed of the random engine
     ///
-    static action_type sample_action(uint_t seed) { return action_space::sample(seed, false); }
+    static action_type sample_action(uint_t seed) { return action_space::sample(seed); }
 
     ///
     /// \brief size random actions, each in [action_start, action_end)
@@ -59,7 +59,7 @@ struct ScalarDiscreteEnv
     ///
     static std::vector<action_type> sample_action(uint_t seed, uint_t size)
     {
-        return action_space::sample(seed, size, false);
+        return action_space::sample(seed, size);
     }
 };
 
@@ -98,7 +98,7 @@ struct ContinuousVectorStateDiscreteActionEnv
     ///
     /// \brief A random action, in [action_start, action_end)
     ///
-    static action_type sample_action() { return action_space::sample(false); }
+    static action_type sample_action() { return action_space::sample(); }
 };
 
 template <uint_t StateSpaceSize, uint_t ActionSpaceSize, typename StateSpaceItemType = real_t,

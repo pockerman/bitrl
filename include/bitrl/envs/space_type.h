@@ -40,80 +40,50 @@ template <uint_t s, uint_t e> struct ScalarDiscreteSpace
     static constexpr uint_t size = e - s; // IntegralRange<s, e>::size;
 
     ///
-    /// \brief sample
-    /// \param use_end Whether e, which is not in the space, can be sampled too
-    /// \return
+    /// \brief An element of the space drawn uniformly, from a random seed
     ///
-    static space_item_type sample(bool use_end);
+    static space_item_type sample();
 
     ///
-    /// \brief sample
+    /// \brief An element of the space drawn uniformly
     /// \param seed The seed of the random engine
-    /// \param use_end Whether the end of the space can be sampled
-    /// \return
     ///
-    static space_item_type sample(uint_t seed, bool use_end);
+    static space_item_type sample(uint_t seed);
 
     ///
-    /// \brief sample
+    /// \brief Elements of the space drawn uniformly
     /// \param seed The seed of the random engine
-    /// \param size How many items to sample
-    /// \param use_end Whether the end of the space can be sampled
-    /// \return
+    /// \param size How many elements to draw
     ///
-    static std::vector<space_item_type> sample(uint_t seed, uint_t size, bool use_end);
+    static std::vector<space_item_type> sample(uint_t seed, uint_t size);
 };
 
+// the space holds s, s + 1, ..., e - 1
 template <uint_t s, uint_t e>
-typename ScalarDiscreteSpace<s, e>::space_item_type ScalarDiscreteSpace<s, e>::sample(bool use_end)
+typename ScalarDiscreteSpace<s, e>::space_item_type ScalarDiscreteSpace<s, e>::sample()
 {
-
-    auto E = IntegralRange<s, e>::E;
-
-    if (!use_end)
-    {
-        E -= 1;
-    }
-
-    std::uniform_int_distribution<> dist(IntegralRange<s, e>::S, E);
+    std::uniform_int_distribution<> dist(IntegralRange<s, e>::S, IntegralRange<s, e>::E - 1);
     std::random_device rd;
     std::mt19937 gen(rd());
     return dist(gen);
 }
 
 template <uint_t s, uint_t e>
-typename ScalarDiscreteSpace<s, e>::space_item_type ScalarDiscreteSpace<s, e>::sample(uint_t seed,
-                                                                                      bool use_end)
+typename ScalarDiscreteSpace<s, e>::space_item_type ScalarDiscreteSpace<s, e>::sample(uint_t seed)
 {
-
-    auto E = IntegralRange<s, e>::E;
-
-    if (!use_end)
-    {
-        E -= 1;
-    }
-
-    std::uniform_int_distribution<> dist(IntegralRange<s, e>::S, E);
+    std::uniform_int_distribution<> dist(IntegralRange<s, e>::S, IntegralRange<s, e>::E - 1);
     std::mt19937 gen(seed);
     return dist(gen);
 }
 
 template <uint_t s, uint_t e>
 std::vector<typename ScalarDiscreteSpace<s, e>::space_item_type>
-ScalarDiscreteSpace<s, e>::sample(uint_t seed, uint_t size, bool use_end)
+ScalarDiscreteSpace<s, e>::sample(uint_t seed, uint_t size)
 {
-
-    auto E = IntegralRange<s, e>::E;
-
-    if (!use_end)
-    {
-        E -= 1;
-    }
-
     std::vector<typename ScalarDiscreteSpace<s, e>::space_item_type> vals_;
     vals_.reserve(size);
 
-    std::uniform_int_distribution<> dist(IntegralRange<s, e>::S, E);
+    std::uniform_int_distribution<> dist(IntegralRange<s, e>::S, IntegralRange<s, e>::E - 1);
     std::mt19937 gen(seed);
     for (uint_t i = 0; i < size; ++i)
     {

@@ -34,7 +34,7 @@ bitsim="$(cd "$bitsim" && pwd)"
     echo "FILE_PATTERNS = *.h *.hpp *.cpp *.md"
     echo "EXCLUDE = $bitsim/src/bitsim/extern"
     # Not built, see ci/check_example_docs.py
-    echo "EXCLUDE_PATTERNS = */examples/cv/* */examples/example_5/* */examples/example_24/* */build/*"
+    echo "EXCLUDE_PATTERNS = */build/*"
     echo "EXAMPLE_PATH = examples $bitsim/examples"
     echo "EXAMPLE_RECURSIVE = YES"
     echo "IMAGE_PATH = examples $bitsim/examples"
