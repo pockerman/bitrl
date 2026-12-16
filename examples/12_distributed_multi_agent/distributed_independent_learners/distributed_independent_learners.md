@@ -27,7 +27,7 @@ auto copy = make_env();                            // the same options and seed 
 QLearningAgent learner(agent, copy.n_states(), copy.n_actions(), config);
 DistributedAgentEnv<MultiAgentGridWorld> env(copy, agent, transport);
 
-AgentTrainer<DistributedAgentEnv<MultiAgentGridWorld>, QLearningAgent> trainer({n_episodes}, learner);
+MultiAgentTrainer<DistributedAgentEnv<MultiAgentGridWorld>, QLearningAgent> trainer({n_episodes}, learner);
 trainer.train(env);
 @endcode
 
@@ -42,8 +42,8 @@ The learner is a \ref bitrl::rl::multi_agent::QLearningAgent "QLearningAgent": o
 Q-table and epsilon-greedy policy, whose generator is seeded from the seed and the index of the
 agent. \ref bitrl::rl::multi_agent::IndependentQLearning "IndependentQLearning" is a team of them,
 so a QLearningAgent on its own learns what the same agent learns in the team.
-\ref bitrl::rl::multi_agent::AgentTrainer "AgentTrainer" is the training loop of
-\ref bitrl::rl::multi_agent::MultiAgentTrainer "MultiAgentTrainer" for one agent.
+\ref bitrl::rl::multi_agent::MultiAgentTrainer "MultiAgentTrainer" trains it as it trains a
+team: its learner chooses the action the environment's `step()` takes, here this one agent's.
 
 ## Running the example
 

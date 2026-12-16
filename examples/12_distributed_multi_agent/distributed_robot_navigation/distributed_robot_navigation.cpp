@@ -15,7 +15,6 @@
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/envs/multi_agent/distributed_agent_env.h"
 #include "bitrl/envs/multi_agent/multi_robot_navigation.h"
-#include "bitrl/rl/multi_agent/agent_trainer.h"
 #include "bitrl/rl/multi_agent/multi_agent_trainer.h"
 #include "bitsim/bitsim_config.h"
 #include "bitsim/bitsim_consts.h"
@@ -149,7 +148,7 @@ Outcome participant(uint_t robot, uint_t n_robots, Transport &transport)
     agent_env_type env(copy, robot, transport);
     const auto me = controller(copy, robot);
     Outcome outcome;
-    outcome.result = run_agent_episode(
+    outcome.result = run_episode(
         env, me, [&](const time_step_type &) { outcome.paths.push_back(copy.poses()); });
     outcome.min_separation = copy.min_separation();
     env.leave();
