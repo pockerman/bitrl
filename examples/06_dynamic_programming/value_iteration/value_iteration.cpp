@@ -22,7 +22,7 @@ const std::string POLICY = "policy.csv";
 using bitrl::real_t;
 using bitrl::uint_t;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::algos::dp::ValueIteration;
 using bitrl::rl::algos::dp::ValueIterationConfig;
 

@@ -253,7 +253,7 @@ Training one_at_a_time(uint_t n_episodes)
     solver_type solver(config, nets.actor, nets.critic, nets.actor_optimizer,
                        nets.critic_optimizer);
     bitrl::rl::RLSerialAgentTrainer<CartPole, solver_type> trainer(
-        {bitsim::consts::INVALID_ID, n_episodes, 1.0e-8}, solver);
+        {bitsim::consts::INVALID_ID, n_episodes}, solver);
     const auto start = steady::now();
     trainer.train(env);
     Training t;

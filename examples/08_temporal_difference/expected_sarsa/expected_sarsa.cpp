@@ -27,7 +27,7 @@ using bitrl::real_t;
 using bitrl::uint_t;
 using bitrl::network::RESTRLEnvClient;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::algos::td::ExpectedSarsaConfig;
 using bitrl::rl::algos::td::ExpectedSarsaSolver;
 using bitrl::rl::policies::EpsilonDecayOption;
@@ -67,7 +67,7 @@ int main()
         config.path = SOLUTION_FILE;
         solver_type solver(config, policy);
 
-        RLSerialTrainerConfig trainer_config = {10, 2000, 1.0e-8};
+        TrainerConfig trainer_config = {10, 2000};
         RLSerialAgentTrainer<env_type, solver_type> trainer(trainer_config, solver);
         auto info = trainer.train(env);
         BITRL_LOG_INFO << "Training info..." << info;
@@ -77,9 +77,9 @@ int main()
         csv_writer.open();
         csv_writer.write_column_names({"epoch", "reward"});
         uint_t epoch = 0;
-        for (auto val : trainer.episodes_total_rewards())
+        for (const auto &episode : info.episodes)
         {
-            csv_writer.write_row(std::tuple<uint_t, real_t>{epoch++, val});
+            csv_writer.write_row(std::tuple<uint_t, real_t>{epoch++, episode.episode_reward});
         }
         csv_writer.close();
 

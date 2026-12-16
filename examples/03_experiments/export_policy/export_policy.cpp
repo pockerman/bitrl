@@ -94,7 +94,7 @@ MaxTabularPolicy train_q_learning()
     solver_type solver(config, EpsilonGreedyPolicy(0.1, 42));
 
     // report every 1000 episodes, so not while these 500 run
-    bitrl::rl::RLSerialTrainerConfig trainer_config{1000, config.n_episodes, 1.0e-8};
+    bitrl::rl::TrainerConfig trainer_config{1000, config.n_episodes};
     bitrl::rl::RLSerialAgentTrainer<CliffWalk, solver_type> trainer(trainer_config, solver);
     trainer.train(env);
     return solver.build_policy();

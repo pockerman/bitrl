@@ -38,7 +38,7 @@ using bitrl::uint_t;
 using bitrl::maths::stats::TorchCategorical;
 using bitrl::network::RESTRLEnvClient;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::algos::pg::A2CConfig;
 using bitrl::rl::algos::pg::A2CSolver;
 
@@ -195,7 +195,7 @@ int main()
 
         solver_type solver(a2c_config, policy, critic, policy_optimizer, critic_optimizer);
 
-        RLSerialTrainerConfig config;
+        TrainerConfig config;
         config.n_episodes = N_EPISODES;
         config.output_msg_frequency = 20;
 

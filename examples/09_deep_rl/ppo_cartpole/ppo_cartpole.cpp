@@ -167,7 +167,7 @@ int main()
                                                                         *critic, *options_adam);
 
         solver_type solver(config, actor, critic, actor_optimizer, critic_optimizer);
-        bitrl::rl::RLSerialTrainerConfig trainer_config{50, N_EPISODES, 1.0e-8};
+        bitrl::rl::TrainerConfig trainer_config{50, N_EPISODES};
         bitrl::rl::RLSerialAgentTrainer<env_type, solver_type> trainer(trainer_config, solver);
         trainer.train(env);
 

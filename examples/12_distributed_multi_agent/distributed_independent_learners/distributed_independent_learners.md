@@ -27,7 +27,7 @@ auto copy = make_env();                            // the same options and seed 
 QLearningAgent learner(agent, copy.n_states(), copy.n_actions(), config);
 DistributedAgentEnv<MultiAgentGridWorld> env(copy, agent, transport);
 
-MultiAgentTrainer<DistributedAgentEnv<MultiAgentGridWorld>, QLearningAgent> trainer({n_episodes}, learner);
+MultiAgentTrainer<DistributedAgentEnv<MultiAgentGridWorld>, QLearningAgent> trainer({.n_episodes = n_episodes}, learner);
 trainer.train(env);
 @endcode
 

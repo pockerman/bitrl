@@ -63,12 +63,11 @@ class IndependentQLearning
     void update(const TimeStepType &step, const joint_action_type &actions,
                 const TimeStepType &next);
 
-    void on_episode_begin(uint_t /*episode*/) {}
-
     ///
-    /// \brief Decay the exploration of every agent
+    /// \brief Decay the exploration of every agent, after an episode of MultiAgentTrainer
     ///
-    void on_episode_end(uint_t episode);
+    template <typename EnvType, typename ResultType>
+    void actions_after_episode_ends(EnvType &env, uint_t episode, const ResultType &result);
 
     ///
     /// \brief The current exploration, the same for all agents
@@ -153,11 +152,13 @@ void IndependentQLearning::update(const TimeStepType &step, const joint_action_t
     }
 }
 
-inline void IndependentQLearning::on_episode_end(uint_t episode)
+template <typename EnvType, typename ResultType>
+void IndependentQLearning::actions_after_episode_ends(EnvType &env, uint_t episode,
+                                                      const ResultType &result)
 {
     for (auto &agent : agents_)
     {
-        agent.on_episode_end(episode);
+        agent.actions_after_episode_ends(env, episode, result);
     }
 }
 

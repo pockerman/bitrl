@@ -39,7 +39,7 @@ using bitrl::torch_tensor_t;
 using bitrl::uint_t;
 using bitrl::envs::grid_world::Gridworld;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::policies::EpsilonGreedyPolicy;
 using bitsim::utils::io::CSVWriter;
 

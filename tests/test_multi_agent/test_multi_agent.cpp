@@ -272,7 +272,8 @@ TEST(TestIndependentQLearning, LearnsASingleCorridor)
     IndependentQLearningConfig config;
     config.eps_decay = 0.05;
     IndependentQLearning learner(env.n_agents(), env.n_states(), env.n_actions(), config);
-    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({200}, learner);
+    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({.n_episodes = 200},
+                                                                         learner);
     const auto training = trainer.train(env);
     EXPECT_EQ(training.episodes.size(), 200u);
     EXPECT_LT(learner.epsilon(), 0.1);
@@ -315,7 +316,8 @@ TEST(TestIndependentQLearning, IsRepeatableForASeed)
         IndependentQLearningConfig config;
         config.seed = seed;
         IndependentQLearning learner(env.n_agents(), env.n_states(), env.n_actions(), config);
-        MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({50}, learner);
+        MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({.n_episodes = 50},
+                                                                             learner);
         trainer.train(env);
         return learner.q_table(0);
     };

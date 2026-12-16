@@ -21,7 +21,7 @@ using bitrl::uint_t;
 using bitrl::envs::gymnasium::FrozenLake;
 using bitrl::network::RESTRLEnvClient;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::algos::dp::IterativePolicyEvalConfig;
 using bitrl::rl::algos::dp::IterativePolicyEvalutationSolver;
 using bitrl::rl::policies::UniformDiscretePolicy;

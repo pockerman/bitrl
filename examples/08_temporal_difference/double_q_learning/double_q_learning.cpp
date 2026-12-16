@@ -63,18 +63,18 @@ int main()
         config.path = TABLES_FILE;
         solver_type solver(config, policy);
 
-        bitrl::rl::RLSerialTrainerConfig trainer_config{100, 2000, 1.0e-8};
+        bitrl::rl::TrainerConfig trainer_config{100, 2000};
         bitrl::rl::RLSerialAgentTrainer<env_type, solver_type> trainer(trainer_config, solver);
-        trainer.train(env);
+        const auto training = trainer.train(env);
 
         // the reward of every training episode
         bitsim::utils::io::CSVWriter rewards(REWARDS_FILE);
         rewards.open();
         rewards.write_column_names({"epoch", "reward"});
         uint_t epoch = 0;
-        for (auto val : trainer.episodes_total_rewards())
+        for (const auto &episode : training.episodes)
         {
-            rewards.write_row(std::tuple<uint_t, real_t>{epoch++, val});
+            rewards.write_row(std::tuple<uint_t, real_t>{epoch++, episode.episode_reward});
         }
         rewards.close();
 
