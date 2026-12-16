@@ -1,5 +1,18 @@
 # Changelog
 
+## [14.0.0](https://github.com/pockerman/bitrl/compare/v13.18.2...v14.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* bitrl/base/torch_tensor_utils.h is now bitrl/utils/torch_tensor_utils.h; AlphaVector, AlphaVectorPolicy and MLPPolicy are in bitrl/rl/policies/ and bitrl::rl::policies; episode_return() is in bitrl/rl/algorithms/es/evolution_strategy.h; discrete_world_concept is in bitrl/envs/envs_concepts.h and bitrl::envs; bitrl/rl/rl_mixins.h, with_q_table_mixin, max_action() and with_dynamics_mixin are removed.
+* VectorTimeStep, bitrl/utils/lambda_utils.h and bitrl/utils/loss_type.h are removed, and ScalarDiscreteSpace::sample takes no use_end argument.
+
+### Refactoring
+
+* every header where it belongs, and rl_mixins split into its two users ([301c484](https://github.com/pockerman/bitrl/commit/301c4844cde097369ae34b488fa117d8238c7375))
+* remove dead code, and the end of the space from ScalarDiscreteSpace::sample ([61f9def](https://github.com/pockerman/bitrl/commit/61f9def5c9465cfea73a4a654707c658defd9b5c))
+
 ## [13.18.2](https://github.com/pockerman/bitrl/compare/v13.18.1...v13.18.2) (2026-12-16)
 
 
