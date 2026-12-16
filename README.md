@@ -16,8 +16,8 @@ documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/
 
 <table>
   <tr>
-    <td width="50%"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_search.gif" alt="Monte Carlo tree search weighing the commands of a robot"></td>
-    <td width="50%"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_lap.gif" alt="A robot planning its way around a track with Monte Carlo tree search"></td>
+    <td width="50%"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_search.gif" alt="Monte Carlo tree search weighing the commands of a robot"></a></td>
+    <td width="50%"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_lap.gif" alt="A robot planning its way around a track with Monte Carlo tree search"></a></td>
   </tr>
   <tr>
     <td>Monte Carlo tree search drives bitsim's Chrono robot along a line and around boxes. Every 0.2 s it runs 400 simulations, 5 s ahead, in a fast model of the track. Each line is where one of the five commands leads; the robot takes the green one, and the wider an orange line, the more simulations tried its command. <a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html">Example</a></td>
@@ -37,7 +37,7 @@ documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/
 | Policy gradients | REINFORCE, with and without a baseline, A2C, PPO, PPO from several episodes at once, played by copies of the environment on threads, and PPO over several processes or machines that average their gradients |
 | Evolution strategies | the evolution strategy of Salimans et al., with antithetic pairs, rank shaping and Adam, its episodes on threads or over processes and machines that exchange only the returns; a small network that needs no libtorch |
 | Partial observability | wrappers that hide components of an observation, add noise to it, give the last few observations or make them one-hot, and the hidden state for checking an agent; Tiger, the T-maze and a hallway maze, with their models; a Bayes belief, QMDP and point-based value iteration; POMCP, which needs only a simulator; PPO with a recurrent policy, a GRU or an LSTM, and a critic that reads the full state while the policy does not; a robot in a warehouse that must reach the goal without knowing where it starts |
-| Inverse reinforcement learning | demonstrations recorded from any policy, rewards made of features, behaviour cloning and DAgger, apprenticeship learning, maximum-entropy IRL, with a linear reward or a network, GAIL and AIRL, which train PPO on a discriminator's reward |
+| Inverse reinforcement learning | demonstrations recorded from any policy, rewards made of features, behaviour cloning and DAgger, linear programming IRL with its own simplex method, apprenticeship learning, maximum-entropy IRL, with a linear reward or a network, GAIL and AIRL, which train PPO on a discriminator's reward, and rewards learned from comparisons: T-REX and D-REX from ranked demonstrations, and preferences asked for while PPO learns |
 | Policies | epsilon-greedy with decay, soft-max, greedy and uniform tabular policies |
 | Tools | experience replay buffers, trainers, parallel runs on bitsim's thread pool, policies saved to and loaded from files, Tensorboard logging, PyTorch distributions and optimizers |
 
@@ -135,5 +135,12 @@ Every example has a page on the documentation site that explains it, and the
   <tr>
     <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_airl_warehouse.html"><img src="examples/15_inverse_rl/airl_warehouse/airl_warehouse.gif" alt="The scripted expert and a PPO agent trained on the reward AIRL recovered both drive to the goal"></a><br>AIRL on the warehouse robot: a reward recovered from a scripted controller, and a fresh PPO agent trained on it</td>
     <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_airl_transfer.html"><img src="examples/15_inverse_rl/airl_transfer/airl_transfer.gif" alt="After a maze's wall has moved, the expert's own policy stays at the wall; AIRL's reward, planned in the new maze, leads to the goal"></a><br>AIRL after the dynamics change: a maze's wall moves, the expert's policy is stuck, AIRL's reward still leads to the goal</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_linear_programming_irl.html"><img src="examples/15_inverse_rl/linear_programming_irl/linear_programming_irl.gif" alt="On a grid the expert never saw, the reward linear programming recovered from the features takes the same road to the goal as the true reward"></a><br>Linear programming IRL: the reward under which the expert's whole policy wins by the widest margin</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_ranked_demonstrations.html"><img src="examples/15_inverse_rl/ranked_demonstrations/ranked_demonstrations.gif" alt="The best demonstrator wades through water; D-REX's reward goes round it to the goal; T-REX's paces the road"></a><br>T-REX and D-REX: a reward learned from ranked demonstrations, which can do better than the best of them</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_preferences_cartpole.html"><img src="examples/15_inverse_rl/preferences_cartpole/preferences_cartpole.gif" alt="PPO on CartPole's reward lets the cart drift; PPO on a reward learned from a labeller's comparisons keeps it near the centre"></a><br>Learning from preferences while PPO learns: a labeller who only compares, and a cart kept near the centre</td>
   </tr>
 </table>
