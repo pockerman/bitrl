@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.18.1](https://github.com/pockerman/bitrl/compare/v13.18.0...v13.18.1) (2026-12-16)
+
+
+### Documentation
+
+* every GIF of the README shown the same way ([#333](https://github.com/pockerman/bitrl/issues/333)) ([9043fd0](https://github.com/pockerman/bitrl/commit/9043fd0465c39e3c4aead467a7347780bd5b231d))
+
 ## [13.18.0](https://github.com/pockerman/bitrl/compare/v13.17.0...v13.18.0) (2026-12-16)
 
 
