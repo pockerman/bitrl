@@ -270,6 +270,110 @@ inline real_t PreferenceReward::accuracy(const std::vector<Preference> &comparis
 }
 
 ///
+/// \brief Several PreferenceReward models fitted to the same comparisons from different initial
+/// weights, as Christiano et al. (2017) use them: the reward is their mean, and the comparisons
+/// worth asking about are those on which they disagree most
+///
+class PreferenceEnsemble
+{
+  public:
+    typedef PreferenceReward::state_type state_type;
+
+    ///
+    /// \brief `n_members` models of states of `n_inputs` components, member `k` with the seed
+    /// `config.seed + k`. Throws std::invalid_argument for no members, and as PreferenceReward.
+    ///
+    PreferenceEnsemble(uint_t n_inputs, uint_t n_members, const PreferenceRewardConfig &config = {})
+    {
+        if (n_members == 0)
+        {
+            throw std::invalid_argument("PreferenceEnsemble: needs members");
+        }
+        for (uint_t k = 0; k < n_members; ++k)
+        {
+            auto c = config;
+            c.seed = config.seed + k;
+            members_.emplace_back(n_inputs, c);
+        }
+    }
+
+    ///
+    /// \brief Fit every member to `comparisons`, and return the mean loss of the last epoch, on
+    /// average over the members
+    ///
+    real_t fit(const std::vector<Preference> &comparisons)
+    {
+        real_t loss = 0.0;
+        for (auto &m : members_)
+        {
+            loss += m.fit(comparisons).back();
+        }
+        return loss / static_cast<real_t>(members_.size());
+    }
+
+    ///
+    /// \brief The reward of entering `state`, the mean of the members'
+    ///
+    real_t reward(const state_type &state) const
+    {
+        real_t r = 0.0;
+        for (const auto &m : members_)
+        {
+            r += m.reward(state);
+        }
+        return r / static_cast<real_t>(members_.size());
+    }
+
+    ///
+    /// \brief The variance over the members of the probability that the first segment is
+    /// preferred
+    ///
+    real_t disagreement(const Preference &comparison) const
+    {
+        std::vector<real_t> p;
+        for (const auto &m : members_)
+        {
+            p.push_back(m.probability(comparison));
+        }
+        const real_t mean =
+            std::accumulate(p.begin(), p.end(), 0.0) / static_cast<real_t>(p.size());
+        real_t var = 0.0;
+        for (const auto x : p)
+        {
+            var += (x - mean) * (x - mean);
+        }
+        return var / static_cast<real_t>(p.size());
+    }
+
+    ///
+    /// \brief The `n` comparisons of `candidates` with the largest disagreement, all of them when
+    /// there are at most `n`; their labels are left as they are, for a labeller to set
+    ///
+    std::vector<Preference> most_disputed(const std::vector<Preference> &candidates, uint_t n) const
+    {
+        std::vector<std::pair<real_t, std::size_t>> scored;
+        for (std::size_t i = 0; i < candidates.size(); ++i)
+        {
+            scored.emplace_back(disagreement(candidates[i]), i);
+        }
+        std::sort(scored.begin(), scored.end(),
+                  [](const auto &a, const auto &b) { return a.first > b.first; });
+        std::vector<Preference> chosen;
+        for (std::size_t i = 0; i < scored.size() && chosen.size() < n; ++i)
+        {
+            chosen.push_back(candidates[scored[i].second]);
+        }
+        return chosen;
+    }
+
+    uint_t size() const noexcept { return members_.size(); }
+    const PreferenceReward &operator[](uint_t k) const { return members_.at(k); }
+
+  private:
+    std::vector<PreferenceReward> members_;
+};
+
+///
 /// \brief Comparisons drawn from ranked demonstrations, as T-REX draws them (Brown et al., 2019):
 /// `n_pairs` times, two demonstrations of different ranks, `ranks[i]` the rank of demonstration
 /// `i`, the larger the better, and a segment of each of `length` states, the segment of the better
