@@ -23,11 +23,12 @@ with all of them:
 auto copy = make_env(n_robots);
 DistributedAgentEnv<MultiRobotNavigation> env(copy, robot, transport);
 const auto me = controller(copy, robot);
-run_agent_episode(env, me);
+run_episode(env, me);
 @endcode
 
-\ref bitrl::rl::multi_agent::run_agent_episode "run_agent_episode" plays an episode with the
-action of one agent, as \ref bitrl::rl::multi_agent::run_episode "run_episode" does with a team.
+\ref bitrl::rl::multi_agent::run_episode "run_episode" plays the episode with the action of
+this one agent, as it does with the joint action of a team: it passes whatever action the
+environment's `step()` takes.
 How an action travels is up to \ref bitrl::envs::multi_agent::AgentValues "AgentValues": numbers
 and enums as one number, `std::array` and `std::vector` as their elements. Specialise it for
 other actions.

@@ -1,7 +1,6 @@
 #include "bitrl/envs/multi_agent/distributed_agent_env.h"
 #include "bitrl/envs/multi_agent/multi_agent_grid_world.h"
 #include "bitrl/envs/multi_agent/multi_robot_navigation.h"
-#include "bitrl/rl/multi_agent/agent_trainer.h"
 #include "bitrl/rl/multi_agent/independent_q_learning.h"
 #include "bitrl/rl/multi_agent/multi_agent_trainer.h"
 #include "bitrl/rl/multi_agent/q_learning_agent.h"
@@ -65,7 +64,7 @@ std::vector<QLearningAgent> train_distributed(std::vector<std::unique_ptr<Transp
             {
                 auto env = make_grid();
                 DistributedAgentEnv<MultiAgentGridWorld> mine(env, a, *transports[a]);
-                AgentTrainer<DistributedAgentEnv<MultiAgentGridWorld>, QLearningAgent> trainer(
+                MultiAgentTrainer<DistributedAgentEnv<MultiAgentGridWorld>, QLearningAgent> trainer(
                     {n_episodes}, agents[a]);
                 results[a] = trainer.train(mine);
                 mine.leave();
@@ -251,7 +250,7 @@ TEST(TestDistributedAgentEnv, DrivesTheRobotsAsOneProcessDoes)
                 copy.reset();
                 DistributedAgentEnv<MultiRobotNavigation> mine(copy, a, *transports[a]);
                 ToGoal actor{a};
-                run_agent_episode(mine, actor);
+                run_episode(mine, actor);
                 poses[a] = copy.poses();
             });
     }

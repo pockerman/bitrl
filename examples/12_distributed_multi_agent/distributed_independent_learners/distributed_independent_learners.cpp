@@ -16,7 +16,6 @@
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/envs/multi_agent/distributed_agent_env.h"
 #include "bitrl/envs/multi_agent/multi_agent_grid_world.h"
-#include "bitrl/rl/multi_agent/agent_trainer.h"
 #include "bitrl/rl/multi_agent/independent_q_learning.h"
 #include "bitrl/rl/multi_agent/multi_agent_trainer.h"
 #include "bitrl/rl/multi_agent/q_learning_agent.h"
@@ -88,11 +87,11 @@ Outcome participant(uint_t agent, Transport &transport, uint_t n_episodes)
     QLearningAgent learner(agent, copy.n_states(), copy.n_actions(), learning(n_episodes));
     agent_env_type env(copy, agent, transport);
 
-    AgentTrainer<agent_env_type, QLearningAgent> trainer({n_episodes}, learner);
+    MultiAgentTrainer<agent_env_type, QLearningAgent> trainer({n_episodes}, learner);
     Outcome outcome;
     outcome.training = trainer.train(env);
     auto greedy = learner.greedy();
-    outcome.greedy = run_agent_episode(env, greedy);
+    outcome.greedy = run_episode(env, greedy);
     outcome.q_table = learner.q_table();
     outcome.n_resent = env.synchroniser().n_resent();
     env.leave();

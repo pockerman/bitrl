@@ -1,5 +1,5 @@
-#ifndef MULTI_AGENT_TRAINER_H
-#define MULTI_AGENT_TRAINER_H
+#ifndef BITRL_RL_MULTI_AGENT_MULTI_AGENT_TRAINER_H
+#define BITRL_RL_MULTI_AGENT_MULTI_AGENT_TRAINER_H
 
 #include "bitrl/base/bitrl_log.h"
 #include "bitrl/base/bitrl_types.h"
@@ -15,26 +15,55 @@ namespace bitrl
 namespace rl::multi_agent
 {
 
+namespace detail
+{
+// the action env.step() takes: the joint action of every agent, or, for an environment seen by
+// one of its agents such as bitrl::envs::multi_agent::DistributedAgentEnv, that agent's action
+template <typename EnvType> struct step_action
+{
+    typedef typename EnvType::action_type type;
+};
+
+template <typename EnvType>
+requires requires(EnvType env, const typename EnvType::joint_action_type &actions)
+{
+    env.step(actions);
+}
+struct step_action<EnvType>
+{
+    typedef typename EnvType::joint_action_type type;
+};
+} // namespace detail
+
 ///
-/// \brief Something that chooses one action per agent from a multi-agent time step: a team of
-/// controllers, or of learners.
+/// \brief The action a multi-agent environment's step() takes: the joint action of every agent,
+/// or the action of one agent when the environment is seen by one of them, as
+/// bitrl::envs::multi_agent::DistributedAgentEnv is
+///
+template <typename EnvType> using step_action_t = typename detail::step_action<EnvType>::type;
+
+///
+/// \brief Something that chooses the action a multi-agent environment takes from its time step:
+/// one action per agent, a team of controllers or of learners, or, in an environment seen by one
+/// agent, that agent's action
 ///
 template <typename ActorType, typename EnvType>
 concept multi_agent_actor = requires(ActorType actor, const typename EnvType::time_step_type &step)
 {
     {
         actor.act(step)
-        } -> std::convertible_to<typename EnvType::joint_action_type>;
+        } -> std::convertible_to<step_action_t<EnvType>>;
 };
 
 ///
-/// \brief A team that learns: it acts, learns from every joint transition, and hears when an
-/// episode begins and ends.
+/// \brief Something that learns: it acts, learns from every transition, and hears when an
+/// episode begins and ends. A team, such as IndependentQLearning, or one agent of a distributed
+/// training, such as QLearningAgent.
 ///
 template <typename LearnerType, typename EnvType>
 concept multi_agent_learner = multi_agent_actor<LearnerType, EnvType> &&
     requires(LearnerType learner, const typename EnvType::time_step_type &step,
-             const typename EnvType::joint_action_type &actions, uint_t episode)
+             const step_action_t<EnvType> &actions, uint_t episode)
 {
     learner.update(step, actions, step);
     learner.on_episode_begin(episode);
@@ -87,11 +116,14 @@ struct MultiAgentTrainingResult
 };
 
 ///
-/// \brief Train a team of learners on a multi-agent environment, an episode at a time.
+/// \brief Train learners on a multi-agent environment, an episode at a time.
 ///
-/// Every step the team chooses the joint action, the environment applies it, and the team learns
-/// from the transition. The team decides how its agents learn: independently, as
-/// IndependentQLearning does, or from the joint experience.
+/// Every step the learner chooses the action, the environment applies it, and the learner learns
+/// from the transition. The learner is a team that chooses the joint action and decides how its
+/// agents learn, independently, as IndependentQLearning does, or from the joint experience; or,
+/// in an environment seen by one agent such as bitrl::envs::multi_agent::DistributedAgentEnv,
+/// which gets the actions of the other agents elsewhere, it is that one agent. Every participant
+/// of a distributed training runs one trainer, with the same number of episodes.
 ///
 template <typename EnvType, typename LearnerType>
 requires multi_agent_learner<LearnerType, EnvType>
@@ -224,4 +256,4 @@ requires multi_agent_learner<LearnerType, EnvType>
 } // namespace rl::multi_agent
 } // namespace bitrl
 
-#endif // MULTI_AGENT_TRAINER_H
+#endif // BITRL_RL_MULTI_AGENT_MULTI_AGENT_TRAINER_H
