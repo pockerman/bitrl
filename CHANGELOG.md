@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.15.2](https://github.com/pockerman/bitrl/compare/v13.15.1...v13.15.2) (2026-12-16)
+
+
+### Documentation
+
+* **examples:** possible fixes for the Chrono warehouse robot's learning ([#321](https://github.com/pockerman/bitrl/issues/321)) ([2fd60a1](https://github.com/pockerman/bitrl/commit/2fd60a1fe7ddd4fcbbbd5b8210a5ccc1d8261226))
+
 ## [13.15.1](https://github.com/pockerman/bitrl/compare/v13.15.0...v13.15.1) (2026-12-16)
 
 
