@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <any>
 #include <cmath>
 #include <random>
@@ -21,6 +22,7 @@ using bitrl::envs::irl::FeatureGridWorld;
 using bitrl::rl::irl::Demonstrations;
 using bitrl::rl::irl::noisy_demonstrations;
 using bitrl::rl::irl::Preference;
+using bitrl::rl::irl::PreferenceEnsemble;
 using bitrl::rl::irl::PreferenceReward;
 using bitrl::rl::irl::PreferenceRewardConfig;
 using bitrl::rl::irl::ranked_pairs;
@@ -205,4 +207,48 @@ TEST(TestNoisyDemonstrations, NoiseAndSeeds)
     }
     EXPECT_GT(other, 0u);
     EXPECT_THROW(noisy_demonstrations(env, east, 1.5, 4, 1), std::invalid_argument);
+}
+
+// the ensemble's reward is the mean of its members', its members differ, and it asks first about
+// the comparisons they disagree on
+TEST(TestPreferenceEnsemble, MeanDisagreementAndQueries)
+{
+    PreferenceRewardConfig config;
+    config.hidden = {8};
+    config.epochs = 20;
+    PreferenceEnsemble ensemble(3, 3, config);
+    ASSERT_EQ(ensemble.size(), 3u);
+    const auto pairs = labelled(100, 4);
+    ensemble.fit(pairs);
+    const std::vector<real_t> x = {1.0, 0.0, 0.0};
+    real_t mean = 0.0;
+    for (uint_t k = 0; k < ensemble.size(); ++k)
+    {
+        mean += ensemble[k].reward(x) / 3.0;
+    }
+    EXPECT_NEAR(ensemble.reward(x), mean, 1.0e-12);
+    EXPECT_NE(ensemble[0].reward(x), ensemble[1].reward(x));
+
+    // a segment against itself: every member says 1/2, so no disagreement
+    Preference same;
+    same.first = {{1.0, 0.0, 0.0}};
+    same.second = same.first;
+    EXPECT_NEAR(ensemble.disagreement(same), 0.0, 1.0e-12);
+
+    const auto candidates = labelled(50, 5);
+    const auto chosen = ensemble.most_disputed(candidates, 5);
+    ASSERT_EQ(chosen.size(), 5u);
+    real_t least_chosen = 1.0;
+    for (const auto &c : chosen)
+    {
+        least_chosen = std::min(least_chosen, ensemble.disagreement(c));
+    }
+    uint_t above = 0;
+    for (const auto &c : candidates)
+    {
+        above += ensemble.disagreement(c) > least_chosen ? 1 : 0;
+    }
+    EXPECT_LE(above, 4u);
+    EXPECT_EQ(ensemble.most_disputed(candidates, 100).size(), 50u);
+    EXPECT_THROW(PreferenceEnsemble(3, 0), std::invalid_argument);
 }
