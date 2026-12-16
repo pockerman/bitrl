@@ -22,7 +22,7 @@ using bitrl::envs::gymnasium::FrozenLake;
 using bitrl::network::RESTRLEnvClient;
 using bitrl::rl::InverseDecayLRScheduler;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::algos::mc::FirstVisitMCSolver;
 using bitrl::rl::algos::mc::FirstVisitMCSolverConfig;
 using bitrl::rl::policies::EpsilonGreedyPolicy;

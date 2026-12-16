@@ -65,7 +65,7 @@ std::vector<QLearningAgent> train_distributed(std::vector<std::unique_ptr<Transp
                 auto env = make_grid();
                 DistributedAgentEnv<MultiAgentGridWorld> mine(env, a, *transports[a]);
                 MultiAgentTrainer<DistributedAgentEnv<MultiAgentGridWorld>, QLearningAgent> trainer(
-                    {n_episodes}, agents[a]);
+                    {.n_episodes = n_episodes}, agents[a]);
                 results[a] = trainer.train(mine);
                 mine.leave();
             });
@@ -104,7 +104,7 @@ TEST(TestQLearningAgent, LearnsWhatTheTeamLearns)
     const uint_t N = 200;
     auto env = make_grid();
     IndependentQLearning team(env.n_agents(), env.n_states(), env.n_actions(), q_config(N));
-    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({N}, team);
+    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({.n_episodes = N}, team);
     trainer.train(env);
 
     auto env2 = make_grid();
@@ -132,7 +132,7 @@ TEST(TestQLearningAgent, LearnsWhatTheTeamLearns)
         }
         for (auto &agent : agents)
         {
-            agent.on_episode_end(e);
+            agent.actions_after_episode_ends(env2, e, MultiAgentEpisodeResult{});
         }
     }
     for (uint_t a = 0; a < agents.size(); ++a)
@@ -146,7 +146,7 @@ TEST(TestDistributedAgentEnv, LearnsWhatOneProcessLearns)
     const uint_t N = 300;
     auto env = make_grid();
     IndependentQLearning team(env.n_agents(), env.n_states(), env.n_actions(), q_config(N));
-    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({N}, team);
+    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({.n_episodes = N}, team);
     const auto central = trainer.train(env);
 
     InProcessBus bus;

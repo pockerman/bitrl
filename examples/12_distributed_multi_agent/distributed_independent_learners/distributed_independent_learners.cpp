@@ -87,7 +87,7 @@ Outcome participant(uint_t agent, Transport &transport, uint_t n_episodes)
     QLearningAgent learner(agent, copy.n_states(), copy.n_actions(), learning(n_episodes));
     agent_env_type env(copy, agent, transport);
 
-    MultiAgentTrainer<agent_env_type, QLearningAgent> trainer({n_episodes}, learner);
+    MultiAgentTrainer<agent_env_type, QLearningAgent> trainer({.n_episodes = n_episodes}, learner);
     Outcome outcome;
     outcome.training = trainer.train(env);
     auto greedy = learner.greedy();
@@ -111,7 +111,8 @@ Team one_process(uint_t n_episodes)
     auto env = make_env();
     IndependentQLearning team(env.n_agents(), env.n_states(), env.n_actions(),
                               learning(n_episodes));
-    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({n_episodes}, team);
+    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({.n_episodes = n_episodes},
+                                                                         team);
     Team result;
     result.training = trainer.train(env);
     auto greedy = team.greedy();

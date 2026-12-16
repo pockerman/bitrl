@@ -62,7 +62,8 @@ Run train(GridObservation observation, uint_t seed, uint_t n_episodes)
     config.eta = 0.2;
     config.eps_decay = 5.0 / n_episodes;
     IndependentQLearning learner(env.n_agents(), env.n_states(), env.n_actions(), config);
-    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({n_episodes}, learner);
+    MultiAgentTrainer<MultiAgentGridWorld, IndependentQLearning> trainer({.n_episodes = n_episodes},
+                                                                         learner);
     const auto training = trainer.train(env);
 
     Run run{{}, false, 0, 0, learner};

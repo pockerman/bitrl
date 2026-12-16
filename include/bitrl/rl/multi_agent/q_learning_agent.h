@@ -65,12 +65,15 @@ class QLearningAgent
     template <typename TimeStepType>
     void update(const TimeStepType &step, uint_t action, const TimeStepType &next);
 
-    void on_episode_begin(uint_t /*episode*/) {}
-
     ///
-    /// \brief Decay the exploration
+    /// \brief Decay the exploration, after an episode of MultiAgentTrainer
     ///
-    void on_episode_end(uint_t episode) { policy_.on_episode(episode + 1); }
+    template <typename EnvType, typename ResultType>
+    void actions_after_episode_ends(EnvType & /*env*/, uint_t episode,
+                                    const ResultType & /*result*/)
+    {
+        policy_.on_episode(episode + 1);
+    }
 
     real_t epsilon() const noexcept { return policy_.eps_value(); }
 

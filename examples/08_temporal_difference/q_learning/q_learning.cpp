@@ -24,7 +24,7 @@ using bitrl::real_t;
 using bitrl::uint_t;
 using bitrl::network::RESTRLEnvClient;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::algos::td::QLearningConfig;
 using bitrl::rl::algos::td::QLearningSolver;
 using bitrl::rl::policies::EpsilonDecayOption;
@@ -71,7 +71,7 @@ int main()
 
         QLearningSolver<env_type, EpsilonGreedyPolicy> algorithm(qlearn_config, policy);
 
-        RLSerialTrainerConfig trainer_config = {10, 1000, 1.0e-8};
+        TrainerConfig trainer_config = {10, 1000};
 
         RLSerialAgentTrainer<env_type, QLearningSolver<env_type, EpsilonGreedyPolicy>> trainer(
             trainer_config, algorithm);
@@ -80,8 +80,13 @@ int main()
         BITRL_LOG_INFO << info;
 
         // save the reward the agent achieved per training epoch
-        auto reward = trainer.episodes_total_rewards();
-        auto iterations = trainer.n_itrs_per_episode();
+        std::vector<real_t> reward;
+        std::vector<uint_t> iterations;
+        for (const auto &episode : info.episodes)
+        {
+            reward.push_back(episode.episode_reward);
+            iterations.push_back(episode.episode_iterations);
+        }
 
         bitsim::utils::io::CSVWriter csv_writer(REWARD_PER_ITR);
         csv_writer.open();

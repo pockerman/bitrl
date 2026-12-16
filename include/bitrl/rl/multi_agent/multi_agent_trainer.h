@@ -3,6 +3,7 @@
 
 #include "bitrl/base/bitrl_log.h"
 #include "bitrl/base/bitrl_types.h"
+#include "bitrl/rl/trainers/trainer_types.h"
 #include "bitsim/bitsim_consts.h"
 
 #include <chrono>
@@ -56,18 +57,18 @@ concept multi_agent_actor = requires(ActorType actor, const typename EnvType::ti
 };
 
 ///
-/// \brief Something that learns: it acts, learns from every transition, and hears when an
-/// episode begins and ends. A team, such as IndependentQLearning, or one agent of a distributed
-/// training, such as QLearningAgent.
+/// \brief Something that learns: it acts and learns from every transition. A team, such as
+/// IndependentQLearning, or one agent of a distributed training, such as QLearningAgent. It may
+/// have the hooks of every trainer, actions_before_training_begins(env),
+/// actions_before_episode_begins(env, episode), actions_after_episode_ends(env, episode, result)
+/// and actions_after_training_ends(env); MultiAgentTrainer calls those it has.
 ///
 template <typename LearnerType, typename EnvType>
 concept multi_agent_learner = multi_agent_actor<LearnerType, EnvType> &&
     requires(LearnerType learner, const typename EnvType::time_step_type &step,
-             const step_action_t<EnvType> &actions, uint_t episode)
+             const step_action_t<EnvType> &actions)
 {
     learner.update(step, actions, step);
-    learner.on_episode_begin(episode);
-    learner.on_episode_end(episode);
 };
 
 ///
@@ -98,22 +99,9 @@ run_episode(EnvType &env, ActorType &actor,
             const std::function<void(const typename EnvType::time_step_type &)> &on_step = {});
 
 ///
-/// \brief The settings of MultiAgentTrainer
+/// \brief What MultiAgentTrainer::train() gives: an entry per episode
 ///
-struct MultiAgentTrainerConfig
-{
-    uint_t n_episodes{1000};
-    uint_t output_msg_frequency{bitsim::consts::INVALID_ID}; ///< log every so many episodes
-};
-
-///
-/// \brief What MultiAgentTrainer::train() gave: an entry per episode
-///
-struct MultiAgentTrainingResult
-{
-    std::vector<MultiAgentEpisodeResult> episodes;
-    std::chrono::duration<real_t> total_time{0.0};
-};
+typedef TrainingResult<MultiAgentEpisodeResult> MultiAgentTrainingResult;
 
 ///
 /// \brief Train learners on a multi-agent environment, an episode at a time.
@@ -133,7 +121,9 @@ class MultiAgentTrainer
     typedef EnvType env_type;
     typedef LearnerType learner_type;
 
-    MultiAgentTrainer(const MultiAgentTrainerConfig &config, learner_type &learner)
+    typedef MultiAgentTrainingResult result_type;
+
+    MultiAgentTrainer(const TrainerConfig &config, learner_type &learner)
         : config_(config), learner_(learner)
     {
     }
@@ -143,8 +133,10 @@ class MultiAgentTrainer
     ///
     MultiAgentTrainingResult train(env_type &env);
 
+    const TrainerConfig &config() const noexcept { return config_; }
+
   private:
-    MultiAgentTrainerConfig config_;
+    TrainerConfig config_;
     learner_type &learner_;
 };
 
@@ -219,10 +211,11 @@ requires multi_agent_learner<LearnerType, EnvType>
     const auto start = std::chrono::steady_clock::now();
     MultiAgentTrainingResult training;
     training.episodes.reserve(config_.n_episodes);
+    rl::detail::before_training(learner_, env);
 
     for (uint_t episode = 0; episode < config_.n_episodes; ++episode)
     {
-        learner_.on_episode_begin(episode);
+        rl::detail::before_episode(learner_, env, episode);
 
         MultiAgentEpisodeResult result;
         auto step = env.reset();
@@ -237,7 +230,7 @@ requires multi_agent_learner<LearnerType, EnvType>
         }
         result.all_done = detail::all_done(step);
 
-        learner_.on_episode_end(episode);
+        rl::detail::after_episode(learner_, env, episode, result);
 
         if (config_.output_msg_frequency != bitsim::consts::INVALID_ID &&
             config_.output_msg_frequency > 0 && episode % config_.output_msg_frequency == 0)
@@ -249,6 +242,7 @@ requires multi_agent_learner<LearnerType, EnvType>
         training.episodes.push_back(std::move(result));
     }
 
+    rl::detail::after_training(learner_, env);
     training.total_time = std::chrono::steady_clock::now() - start;
     return training;
 }

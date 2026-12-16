@@ -43,7 +43,7 @@ using bitrl::uint_t;
 using bitrl::maths::stats::TorchNormalDist;
 using bitrl::network::RESTRLEnvClient;
 using bitrl::rl::RLSerialAgentTrainer;
-using bitrl::rl::RLSerialTrainerConfig;
+using bitrl::rl::TrainerConfig;
 using bitrl::rl::algos::pg::PPOConfig;
 using bitrl::rl::algos::pg::PPOSolver;
 using bitrl::utils::pytorch::TorchAdaptor;
@@ -280,7 +280,7 @@ int main(int argc, char **argv)
 
         solver_type solver(ppo_config, policy, critic, policy_optimizer, critic_optimizer);
 
-        RLSerialTrainerConfig config;
+        TrainerConfig config;
         config.n_episodes = N_EPISODES;
         config.output_msg_frequency = 20;
 
