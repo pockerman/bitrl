@@ -10,6 +10,9 @@ namespace bitrl
 namespace rl::algos::pomdp
 {
 
+using policies::AlphaVector;
+using policies::AlphaVectorPolicy;
+
 QMDPResult qmdp(const envs::pomdp::DiscretePOMDPModel &m, real_t tolerance, uint_t max_iterations)
 {
     const uint_t n_s = m.n_states();

@@ -15,7 +15,7 @@ memory, the last \f$k\f$ observations: evolution strategies learn a policy for t
 ## What you need
 
 Nothing beyond bitrl. The environment is \ref bitrl::envs::pomdp::TMaze "TMaze", and the policies
-are \ref bitrl::rl::algos::es::MLPPolicy "MLPPolicy" networks, learned by the
+are \ref bitrl::rl::policies::MLPPolicy "MLPPolicy" networks, learned by the
 \ref bitrl::rl::algos::es::EvolutionStrategy "EvolutionStrategy" of
 \ref bitrl_example_masked_cart_pole, without libtorch.
 

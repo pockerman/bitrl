@@ -7,7 +7,7 @@
 #include "bitrl/envs/pomdp/observation_history.h"
 #include "bitrl/envs/pomdp/one_hot_observation.h"
 #include "bitrl/rl/algorithms/es/evolution_strategy.h"
-#include "bitrl/rl/algorithms/es/mlp_policy.h"
+#include "bitrl/rl/policies/mlp_policy.h"
 #include "bitsim/utils/concurrency/thread_pool.h"
 
 #include <chrono>
@@ -25,6 +25,7 @@ using bitrl::envs::pomdp::ObservationHistory;
 using bitrl::envs::pomdp::OneHotObservation;
 using bitrl::envs::pomdp::TMaze;
 using namespace bitrl::rl::algos::es;
+using bitrl::rl::policies::MLPPolicy;
 
 const uint_t LENGTH = 10;    // the steps from the sign to the junction
 const uint_t MAX_STEPS = 30; // an episode is cut short after them

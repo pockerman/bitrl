@@ -1,8 +1,8 @@
-#ifndef BITRL_RL_ALGORITHMS_ES_MLP_POLICY_H
-#define BITRL_RL_ALGORITHMS_ES_MLP_POLICY_H
+#ifndef BITRL_RL_POLICIES_MLP_POLICY_H
+#define BITRL_RL_POLICIES_MLP_POLICY_H
 
 #include "bitrl/base/bitrl_types.h"
-#include "bitrl/rl/algorithms/es/evolution_strategy.h"
+#include "bitrl/maths/statistics/portable_normal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 
 namespace bitrl
 {
-namespace rl::algos::es
+namespace rl::policies
 {
 
 ///
@@ -80,7 +80,7 @@ inline MLPPolicy::MLPPolicy(std::vector<uint_t> layer_sizes) : sizes_(std::move(
 
 inline std::vector<real_t> MLPPolicy::initial_parameters(uint_t seed) const
 {
-    PortableNormal normal(seed);
+    maths::stats::PortableNormal normal(seed);
     std::vector<real_t> p;
     p.reserve(n_parameters_);
     for (std::size_t l = 0; l + 1 < sizes_.size(); ++l)
@@ -145,24 +145,7 @@ inline std::vector<real_t> MLPPolicy::act_continuous(const std::vector<real_t> &
     return out;
 }
 
-///
-/// \brief The undiscounted return of one episode of env, reset with seed, acting with act,
-/// at most max_steps steps
-///
-template <typename EnvType, typename Act>
-real_t episode_return(EnvType &env, Act &&act, uint_t seed, uint_t max_steps)
-{
-    auto step = env.reset(seed);
-    real_t total = 0.0;
-    for (uint_t t = 0; t < max_steps && !step.done(); ++t)
-    {
-        step = env.step(act(step.observation()));
-        total += step.reward();
-    }
-    return total;
-}
-
-} // namespace rl::algos::es
+} // namespace rl::policies
 } // namespace bitrl
 
-#endif // BITRL_RL_ALGORITHMS_ES_MLP_POLICY_H
+#endif // BITRL_RL_POLICIES_MLP_POLICY_H

@@ -3,7 +3,7 @@
 
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/envs/pomdp/discrete_pomdp_model.h"
-#include "bitrl/rl/algorithms/pomdp/alpha_vector_policy.h"
+#include "bitrl/rl/policies/alpha_vector_policy.h"
 
 #include <vector>
 
@@ -47,7 +47,7 @@ struct PBVIResult
     ///
     /// \brief At most one alpha vector for each belief
     ///
-    AlphaVectorPolicy policy;
+    policies::AlphaVectorPolicy policy;
 
     ///
     /// \brief The beliefs it backed up

@@ -15,7 +15,7 @@ those observations are noisy.
 
 Nothing beyond bitrl. The environment is
 \ref bitrl::envs::classic_control::CartPole "CartPole", simulated in the example's own process,
-and the policies are \ref bitrl::rl::algos::es::MLPPolicy "MLPPolicy" networks, learned by the
+and the policies are \ref bitrl::rl::policies::MLPPolicy "MLPPolicy" networks, learned by the
 \ref bitrl::rl::algos::es::EvolutionStrategy "EvolutionStrategy" of
 \ref bitrl_example_es_cart_pole_swing_up, without libtorch.
 

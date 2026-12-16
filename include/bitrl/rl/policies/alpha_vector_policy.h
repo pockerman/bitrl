@@ -1,5 +1,5 @@
-#ifndef BITRL_RL_ALGORITHMS_POMDP_ALPHA_VECTOR_POLICY_H
-#define BITRL_RL_ALGORITHMS_POMDP_ALPHA_VECTOR_POLICY_H
+#ifndef BITRL_RL_POLICIES_ALPHA_VECTOR_POLICY_H
+#define BITRL_RL_POLICIES_ALPHA_VECTOR_POLICY_H
 
 #include "bitrl/base/bitrl_types.h"
 
@@ -10,7 +10,7 @@
 
 namespace bitrl
 {
-namespace rl::algos::pomdp
+namespace rl::policies
 {
 
 ///
@@ -103,7 +103,7 @@ class AlphaVectorPolicy
     std::vector<AlphaVector> vectors_;
 };
 
-} // namespace rl::algos::pomdp
+} // namespace rl::policies
 } // namespace bitrl
 
-#endif // BITRL_RL_ALGORITHMS_POMDP_ALPHA_VECTOR_POLICY_H
+#endif // BITRL_RL_POLICIES_ALPHA_VECTOR_POLICY_H

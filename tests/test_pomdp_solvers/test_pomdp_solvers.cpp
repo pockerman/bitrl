@@ -2,10 +2,10 @@
 #include "bitrl/envs/pomdp/hallway.h"
 #include "bitrl/envs/pomdp/t_maze.h"
 #include "bitrl/envs/pomdp/tiger.h"
-#include "bitrl/rl/algorithms/pomdp/alpha_vector_policy.h"
 #include "bitrl/rl/algorithms/pomdp/discrete_belief.h"
 #include "bitrl/rl/algorithms/pomdp/pbvi.h"
 #include "bitrl/rl/algorithms/pomdp/qmdp.h"
+#include "bitrl/rl/policies/alpha_vector_policy.h"
 
 #include <gtest/gtest.h>
 
@@ -23,6 +23,8 @@ using bitrl::real_t;
 using bitrl::uint_t;
 using namespace bitrl::envs::pomdp;
 using namespace bitrl::rl::algos::pomdp;
+using bitrl::rl::policies::AlphaVector;
+using bitrl::rl::policies::AlphaVectorPolicy;
 
 template <typename Env> Env made(const std::unordered_map<std::string, std::any> &options = {})
 {

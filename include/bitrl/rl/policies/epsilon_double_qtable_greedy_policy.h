@@ -2,8 +2,8 @@
 #define EPSILON_DOUBLE_QTABLE_GREEDY_POLICY_H
 
 #include "bitrl/base/bitrl_types.h"
+#include "bitrl/rl/double_q_table.h"
 #include "bitrl/rl/epsilon_decay_options.h"
-#include "bitrl/rl/rl_mixins.h"
 
 namespace bitrl
 {

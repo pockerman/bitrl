@@ -1,8 +1,8 @@
 #ifndef TD_ALGO_BASE_H
 #define TD_ALGO_BASE_H
 
+#include "bitrl/envs/envs_concepts.h"
 #include "bitrl/rl/algorithms/rl_algorithm_base.h"
-#include "bitrl/rl/worlds/envs_concepts.h"
 
 namespace bitrl
 {

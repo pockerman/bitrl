@@ -1,27 +1,27 @@
-#ifndef RL_MIXINS_H
-#define RL_MIXINS_H
-/**
- * Utility class used in the implementation
- * of RL algorithms
- * */
+#ifndef BITRL_RL_DOUBLE_Q_TABLE_H
+#define BITRL_RL_DOUBLE_Q_TABLE_H
+
+///
+/// \file double_q_table.h
+/// \brief The two tables of double Q-learning, and the greedy action of their sum
+///
+
 #include "bitrl/base/bitrl_config.h"
 #include "bitrl/base/bitrl_types.h"
 #include "bitrl/maths/vector_math.h"
-#include "bitrl/rl/epsilon_decay_options.h"
 
 #ifdef BITRL_DEBUG
 #include <cassert>
 #endif
 
 #include <map>
-#include <random>
 #include <tuple>
 #include <vector>
 
 namespace bitrl::rl
 {
 
-namespace
+namespace detail
 {
 
 template <typename StateTp>
@@ -36,7 +36,7 @@ const DynVec<real_t> &get_table_values_(const std::map<StateTp, DynVec<real_t>> 
 {
 
     auto itr = table.find(state);
-#ifdef CUBEAI_DEBUG
+#ifdef BITRL_DEBUG
     if (itr == table.end())
     {
         assert(false && "Invalid state given");
@@ -61,95 +61,7 @@ DynVec<real_t> &get_table_values_(std::map<StateTp, DynVec<real_t>> &table, cons
     return itr->second;
 }
 
-} // namespace
-
-///
-/// \brief max_action
-/// \param qtable
-/// \param state
-/// \param n_actions
-/// \return
-///
-uint_t max_action(const DynMat<real_t> &qtable, uint_t state, uint_t n_actions);
-
-///
-/// \brief The with_decay_epsilon_option_mixin struct
-///
-struct with_decay_epsilon_option_mixin
-{
-    real_t eps_init;
-    real_t eps;
-    real_t min_eps;
-    real_t max_eps;
-    real_t epsilon_decay;
-    uint_t n_actions;
-    uint_t seed;
-    EpsilonDecayOptionType decay_op;
-
-    ///
-    /// \brief The generator of the random numbers. seed_generator() seeds it
-    /// with seed; a new generator in every call would give the same number
-    ///
-    mutable std::mt19937 generator{};
-
-    ///
-    /// \brief seed_generator. Seeds the generator with seed
-    ///
-    void seed_generator() { generator.seed(seed); }
-
-    ///
-    /// \brief decay_eps
-    /// \param episode_index
-    /// \return
-    ///
-    real_t decay_eps(uint_t episode_index);
-
-    ///
-    ///
-    ///
-    template <typename VectorType> uint_t choose_action_index(const VectorType &values) const;
-};
-
-template <typename VectorType>
-uint_t with_decay_epsilon_option_mixin::choose_action_index(const VectorType &values) const
-{
-
-    // generate a number in [0, 1]
-    std::uniform_real_distribution<> real_dist_(0.0, 1.0);
-
-    if (real_dist_(generator) > this->with_decay_epsilon_option_mixin::eps)
-    {
-        // select greedy action with probability 1 - epsilon
-        return maths::arg_max(values);
-    }
-
-    std::uniform_int_distribution<uint_t> distrib_(
-        0, this->with_decay_epsilon_option_mixin::n_actions - 1);
-    return distrib_(generator);
-}
-
-///
-/// \brief The WithQTableMixin struct
-///
-struct with_q_table_mixin
-{
-    typedef uint_t state_type;
-    typedef uint_t action_type;
-    typedef real_t value_type;
-
-    ///
-    /// \brief q_table
-    ///
-    DynMat<value_type> q_table;
-
-    ///
-    /// \brief initialize
-    /// \param n_states
-    /// \param n_actions
-    /// \param init_value
-    ///
-    void initialize(state_type n_states, action_type n_actions, real_t init_value);
-};
+} // namespace detail
 
 template <typename TableTp> struct with_double_q_table_mixin;
 
@@ -297,10 +209,10 @@ with_double_q_table_mixin<std::map<KeyTp, DynVec<real_t>>>::get(const state_type
     static_assert(index == 1 || index == 2, "Invalid index for template parameter");
     if (index == 1)
     {
-        return get_table_values_(q_table_1, state)[action];
+        return detail::get_table_values_(q_table_1, state)[action];
     }
 
-    return get_table_values_(q_table_2, state)[action];
+    return detail::get_table_values_(q_table_2, state)[action];
 }
 
 template <typename KeyTp>
@@ -314,11 +226,11 @@ void with_double_q_table_mixin<std::map<KeyTp, DynVec<real_t>>>::set(const state
 
     if (index == 1)
     {
-        auto &vals1 = get_table_values_(q_table_1, state);
+        auto &vals1 = detail::get_table_values_(q_table_1, state);
         vals1[action] = value;
     }
 
-    auto &vals2 = get_table_values_(q_table_2, state);
+    auto &vals2 = detail::get_table_values_(q_table_2, state);
     vals2[action] = value;
 }
 
@@ -346,7 +258,7 @@ uint_t with_double_q_table_max_action_mixin::max_action(const TableTp &q1_table,
 {
 
     const DynVec<real_t> sum =
-        get_table_values_(q1_table, state) + get_table_values_(q2_table, state);
+        detail::get_table_values_(q1_table, state) + detail::get_table_values_(q2_table, state);
     Eigen::Index idx = 0;
     sum.maxCoeff(&idx);
     return static_cast<uint_t>(idx);
@@ -357,7 +269,7 @@ uint_t with_double_q_table_max_action_mixin::max_action(const TableTp &q_table,
                                                         const StateTp &state, uint_t /*n_actions*/)
 {
 
-    const DynVec<real_t> vals = get_table_values_(q_table, state);
+    const DynVec<real_t> vals = detail::get_table_values_(q_table, state);
     Eigen::Index idx = 0;
     vals.maxCoeff(&idx);
     return static_cast<uint_t>(idx);
@@ -365,4 +277,4 @@ uint_t with_double_q_table_max_action_mixin::max_action(const TableTp &q_table,
 
 } // namespace bitrl::rl
 
-#endif // RL_MIXINS_H
+#endif // BITRL_RL_DOUBLE_Q_TABLE_H
