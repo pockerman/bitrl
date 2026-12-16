@@ -2,6 +2,7 @@
 #include "bitrl/envs/irl/feature_grid_world.h"
 #include "bitrl/rl/irl/demonstrations.h"
 #include "bitrl/rl/irl/expected_visits.h"
+#include "bitrl/rl/irl/linear_reward.h"
 #include "bitrl/rl/irl/max_entropy_irl.h"
 #include "bitrl/rl/irl/planning.h"
 
@@ -24,12 +25,14 @@ using bitrl::uint_t;
 using bitrl::envs::irl::FeatureGridWorld;
 using bitrl::rl::irl::expected_value_difference;
 using bitrl::rl::irl::expected_visits;
+using bitrl::rl::irl::feature_expectations;
 using bitrl::rl::irl::MaxEntIRL;
 using bitrl::rl::irl::MaxEntIRLConfig;
 using bitrl::rl::irl::optimal_policy;
 using bitrl::rl::irl::policy_value;
 using bitrl::rl::irl::record_demonstrations;
 using bitrl::rl::irl::soft_value_iteration;
+using bitrl::rl::irl::start_distribution;
 using bitrl::rl::irl::uniform_policy;
 
 typedef FeatureGridWorld<3, 4> Grid;
@@ -256,4 +259,77 @@ TEST(TestIRLMaxEnt, RejectsBadSettingsAndSizes)
         maxent.fit(env, env.features(), start, DynVec<real_t>::Zero(4), DynVec<real_t>::Zero(2)),
         std::invalid_argument);
     EXPECT_THROW(soft_value_iteration(env, DynVec<real_t>::Zero(5), 0.9), std::invalid_argument);
+}
+
+TEST(TestIRLMaxEnt, StartDistributionCountsWhereTheDemonstrationsBegan)
+{
+    bitrl::rl::irl::Demonstrations<uint_t, uint_t> demos;
+    for (const auto &states : std::vector<std::vector<uint_t>>{{0, 1}, {0, 4}, {8, 9}})
+    {
+        bitrl::rl::irl::Trajectory<uint_t, uint_t> t;
+        t.states = states;
+        t.actions = {1};
+        t.rewards = {0.0};
+        demos.add(t);
+    }
+    const auto start = start_distribution(demos, 12);
+    ASSERT_EQ(start.size(), 12);
+    EXPECT_DOUBLE_EQ(start[0], 2.0 / 3.0);
+    EXPECT_DOUBLE_EQ(start[8], 1.0 / 3.0);
+    EXPECT_DOUBLE_EQ(start.sum(), 1.0);
+    EXPECT_THROW(start_distribution(demos, 8), std::out_of_range);
+    EXPECT_THROW(start_distribution(bitrl::rl::irl::Demonstrations<uint_t, uint_t>{}, 12),
+                 std::invalid_argument);
+}
+
+TEST(TestIRLMaxEnt, FromTheDemonstrationsStartsTheExpertsCountsAreReached)
+{
+    // two starts and no slips: from where the demonstrations began, the expert's own policy
+    // expects exactly their feature counts
+    Grid env;
+    env.make("v0",
+             {{"map", std::any(std::vector<std::string>{"S...", ".ww.", "S..G"})},
+              {"slip", std::any(real_t{0.0})},
+              {"max_steps", std::any(uint_t{48})}},
+             {});
+    const auto expert = optimal_policy(env, env.rewards(), 0.9);
+    const auto demos = record_demonstrations(
+        env,
+        [&expert](uint_t s)
+        {
+            Eigen::Index a;
+            expert.row(s).maxCoeff(&a);
+            return static_cast<uint_t>(a);
+        },
+        7);
+    const auto start = start_distribution(demos, env.n_states());
+    const DynVec<real_t> expected = expected_visits(env, expert, start, 0.9, 48) * env.features();
+    const auto counted = feature_expectations(demos, env.features(), 0.9);
+    EXPECT_LT((expected - counted).norm(), 1.0e-10);
+}
+
+TEST(TestIRLMaxEnt, WithAPriorTheExpertsWeightsAreFinite)
+{
+    // the best policy of the true reward is on the edge of what policies can reach, and a soft
+    // policy only reaches it with infinite weights; a prior on the weights gives a maximum
+    auto env = made(0.1);
+    const auto expert = optimal_policy(env, env.rewards(), 0.9);
+    const auto demos = record_demonstrations(
+        env,
+        [&expert](uint_t s)
+        {
+            Eigen::Index a;
+            expert.row(s).maxCoeff(&a);
+            return static_cast<uint_t>(a);
+        },
+        20);
+    MaxEntIRLConfig config;
+    config.gamma = 0.9;
+    config.horizon = 48;
+    config.l2 = 1.0 / 20.0;
+    config.max_iterations = 5000;
+    const auto fit = MaxEntIRL(config).fit(env, env.features(),
+                                           start_distribution(demos, env.n_states()), demos);
+    EXPECT_TRUE(fit.converged);
+    EXPECT_LE(fit.gradient_norms.back(), config.tolerance);
 }

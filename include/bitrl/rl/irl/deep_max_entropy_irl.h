@@ -42,6 +42,11 @@ struct DeepMaxEntIRLConfig
     /// The L2 penalty of Adam on the weights of the network
     real_t weight_decay{1.0e-4};
 
+    /// The weight of an L2 penalty on the rewards of the states, \f$\frac{\lambda}{2} \sum_s
+    /// R_\theta(s)^2\f$, subtracted from the objective; 0 for none. It is a prior on the rewards,
+    /// and gives the objective a maximum even when no reward matches the demonstrations
+    real_t reward_l2{0.0};
+
     /// The steps of Adam
     uint_t max_iterations{200};
 
@@ -73,12 +78,12 @@ struct DeepMaxEntIRLResult
     DynVec<real_t> visits;
 
     /// The norm of the gradient with respect to the rewards, the expert's visits less those of the
-    /// soft policy, at every step
+    /// soft policy, less `reward_l2` times the rewards, at every step
     std::vector<real_t> gradient_norms;
 
     /// The objective that the steps ascend at every step,
     /// \f$g(\theta) = \sum_s D_E(s) R_\theta(s) - \mathbb{E}_{s_0}[V_\theta(s_0)]\f$, as in
-    /// MaxEntIRL
+    /// MaxEntIRL, less the penalty of `reward_l2`
     std::vector<real_t> objectives;
 
     /// The discounted log-likelihood of the demonstrations under the soft policy at every step, on
@@ -111,7 +116,7 @@ class DeepMaxEntIRL
   public:
     ///
     /// \brief A learner of rewards of `n_features` features. Throws std::invalid_argument for no
-    /// features, gamma not in (0, 1), or settings with no steps.
+    /// features, gamma not in (0, 1), settings with no steps, or a negative `reward_l2`.
     ///
     explicit DeepMaxEntIRL(uint_t n_features, DeepMaxEntIRLConfig config = {})
         : n_features_(n_features), config_(std::move(config))
@@ -128,6 +133,10 @@ class DeepMaxEntIRL
         {
             throw std::invalid_argument("DeepMaxEntIRL: max_iterations, horizon and the learning "
                                         "rate must be positive");
+        }
+        if (!(config_.reward_l2 >= 0.0))
+        {
+            throw std::invalid_argument("DeepMaxEntIRL: reward_l2 must not be negative");
         }
     }
 
@@ -249,11 +258,13 @@ DeepMaxEntIRLResult DeepMaxEntIRL::fit(const Env &env, const DynMat<real_t> &fea
             soft_value_iteration(env, result.rewards, config_.gamma, config_.soft_tolerance);
         result.policy = soft.policy;
         result.objectives.push_back(result.rewards.dot(result.expert_visits) -
-                                    start.dot(soft.values));
+                                    start.dot(soft.values) -
+                                    0.5 * config_.reward_l2 * result.rewards.squaredNorm());
         result.visits = expected_visits(env, result.policy, start, config_.gamma, config_.horizon);
         result.log_likelihoods.push_back(
             log_likelihood(result.policy, demonstrations, config_.gamma));
-        const DynVec<real_t> g = result.expert_visits - result.visits;
+        const DynVec<real_t> g =
+            result.expert_visits - result.visits - config_.reward_l2 * result.rewards;
         result.gradient_norms.push_back(g.norm());
         if (i == config_.max_iterations)
         {

@@ -8,6 +8,9 @@
 //    learning.
 // 4. On a new grid with the same terrain: the best policy of each reward, scored by the true
 //    reward, and how that depends on the number of demonstrations.
+// 5. The same fit from where the demonstrations started rather than from the grid's own starts, as
+//    in Ziebart et al. (2008): whether it converges, the reward it recovers, and its EVD on both
+//    grids.
 //
 // Writes expert_new_grid.csv, maxent_new_grid.csv, apprenticeship_new_grid.csv and
 // feature_grid_new_grid.txt, which examples/tools/feature_grid_gif.py draws.
@@ -23,6 +26,7 @@
 #include "bitrl/rl/irl/linear_reward.h"
 #include "bitrl/rl/irl/planning.h"
 
+#include <algorithm>
 #include <any>
 #include <cstdio>
 #include <cstdlib>
@@ -48,6 +52,7 @@ using bitrl::rl::irl::MaxEntIRLConfig;
 using bitrl::rl::irl::MaxEntIRLResult;
 using bitrl::rl::irl::optimal_policy;
 using bitrl::rl::irl::record_demonstrations;
+using bitrl::rl::irl::start_distribution;
 using bitrl::rl::irl::uniform_policy;
 
 typedef FeatureGridWorld<8, 10> Grid;
@@ -124,6 +129,40 @@ std::vector<uint_t> greedy_actions(const DynMat<real_t> &policy)
         actions[s] = static_cast<uint_t>(best);
     }
     return actions;
+}
+
+const uint_t MAP_ITERATIONS = 5000;
+
+// the steps of a fit, every `every`, and the last
+void print_ascent(const Grid &env, const MaxEntIRLResult &fit, uint_t every)
+{
+    std::printf("     step   gradient   log-likelihood   EVD of its best policy   cosine to the "
+                "true weights\n");
+    const auto n_steps = fit.gradient_norms.size();
+    for (uint_t k = every; k < n_steps + every - 1; k += every)
+    {
+        const auto step = std::min<uint_t>(k, n_steps - 1);
+        const auto &w = fit.weight_history[step];
+        std::printf("   %6lu   %8.4f   %14.4f   %22.4f   %28.2f\n", step, fit.gradient_norms[step],
+                    fit.log_likelihoods[step], evd(env, w), cosine(w, env.weights()));
+    }
+    std::printf("   %s after %lu steps\n",
+                fit.converged ? "the gradient came down to the tolerance" : "stopped",
+                static_cast<uint_t>(n_steps - 1));
+}
+
+// the weights a fit found, and the EVD of their best policy on both grids
+void print_found(const Grid &env, const Grid &new_grid, const char *name,
+                 const MaxEntIRLResult &fit)
+{
+    std::printf("   %-34s   road  grass  water   goal\n", "");
+    std::printf("   %-34s", name);
+    print_weights(fit.weights);
+    std::printf("   cosine %.2f\n", cosine(fit.weights, env.weights()));
+    std::printf("   %.1f times the length of the true weights; EVD of its best policy %.4f on its "
+                "grid, %.4f on the new one\n",
+                fit.weights.norm() / env.weights().norm(), evd(env, fit.weights),
+                evd(new_grid, fit.weights));
 }
 
 void record(Grid env, const DynVec<real_t> &weights, const std::string &file)
@@ -263,6 +302,53 @@ int main(int argc, char **argv)
         const auto fit = maxent.fit(env, env.features(), env.start_distribution(), more);
         std::printf("   %14lu %10.4f %10.4f %10.2f\n", n, evd(env, fit.weights),
                     evd(new_grid, fit.weights), cosine(fit.weights, env.weights()));
+    }
+
+    std::printf("\n5. From where the demonstrations started, not from the grid's own starts\n");
+    const auto demo_start = start_distribution(demos, env.n_states());
+    const auto goal_count = [&](const DynVec<real_t> &start)
+    {
+        const DynVec<real_t> mu =
+            expected_visits(env, expert, start, GAMMA, env.max_steps()) * env.features();
+        return mu[3];
+    };
+    std::printf(
+        "   the discounted count of the goal: %.3f in the demonstrations; the expert's "
+        "policy\n   expects %.3f from the grid's starts and %.3f from the demonstrations'\n",
+        mu_expert[3], goal_count(env.start_distribution()), goal_count(demo_start));
+    const auto own = maxent.fit(env, env.features(), demo_start, demos);
+    print_ascent(env, own, 25);
+    print_found(env, new_grid, "from the demonstrations' starts", own);
+
+    // a prior on the weights, a standard normal: an L2 penalty of 1/m on the average over the m
+    // demonstrations, and more steps
+    MaxEntIRLConfig map_config = config;
+    map_config.l2 = 1.0 / static_cast<real_t>(n_demonstrations);
+    map_config.max_iterations = MAP_ITERATIONS;
+    const MaxEntIRL map_maxent(map_config);
+    std::printf(
+        "\n   and with a standard normal prior on the weights, an L2 penalty of %.3f, for up "
+        "to %lu steps\n",
+        map_config.l2, MAP_ITERATIONS);
+    const auto map = map_maxent.fit(env, env.features(), demo_start, demos);
+    print_ascent(env, map, 500);
+    print_found(env, new_grid, "with the prior", map);
+
+    std::printf("\n   both, with more or fewer demonstrations\n");
+    std::printf("   %14s %10s %10s %10s %10s\n", "demonstrations", "its grid", "new grid", "cosine",
+                "converged");
+    for (const uint_t n : {5ul, 50ul, 500ul})
+    {
+        const auto more = record_demonstrations(env, expert_of, n, 1000);
+        MaxEntIRLConfig n_config = map_config;
+        n_config.l2 = 1.0 / static_cast<real_t>(n);
+        const auto fit = MaxEntIRL(n_config).fit(env, env.features(),
+                                                 start_distribution(more, env.n_states()), more);
+        std::printf("   %14lu %10.4f %10.4f %10.2f %10s\n", n, evd(env, fit.weights),
+                    evd(new_grid, fit.weights), cosine(fit.weights, env.weights()),
+                    fit.converged
+                        ? (std::to_string(fit.gradient_norms.size() - 1) + " steps").c_str()
+                        : "no");
     }
 
     // episodes on the new grid, for the GIF

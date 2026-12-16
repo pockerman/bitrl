@@ -158,6 +158,9 @@ TEST(TestIRLDeepMaxEnt, RejectsBadSettingsAndSizes)
     EXPECT_THROW(DeepMaxEntIRL(4, config), std::invalid_argument);
     config = settings(0);
     EXPECT_THROW(DeepMaxEntIRL(4, config), std::invalid_argument);
+    config = settings(10);
+    config.reward_l2 = -0.1;
+    EXPECT_THROW(DeepMaxEntIRL(4, config), std::invalid_argument);
 
     auto env = made(0.1);
     const auto demos = expert_demonstrations(env, 2);
@@ -167,4 +170,22 @@ TEST(TestIRLDeepMaxEnt, RejectsBadSettingsAndSizes)
     DeepMaxEntIRL right(4, settings(5));
     const DynMat<real_t> too_few = env.features().topRows(5);
     EXPECT_THROW(right.fit(env, too_few, env.start_distribution(), demos), std::invalid_argument);
+}
+
+TEST(TestIRLDeepMaxEnt, APriorOnTheRewardsKeepsThemSmall)
+{
+    auto env = made(0.1);
+    const auto demos = expert_demonstrations(env, 20);
+    DeepMaxEntIRL free(4, settings(200));
+    auto config = settings(200);
+    config.reward_l2 = 1.0;
+    DeepMaxEntIRL held(4, config);
+    const auto a = free.fit(env, env.features(), env.start_distribution(), demos);
+    const auto b = held.fit(env, env.features(), env.start_distribution(), demos);
+    EXPECT_LT(b.rewards.norm(), a.rewards.norm());
+
+    // the objective is less the penalty, and the gradient less the prior's pull
+    const auto last = b.objectives.size() - 1;
+    EXPECT_EQ(last, 200u);
+    EXPECT_NEAR(b.gradient_norms.back(), (b.expert_visits - b.visits - b.rewards).norm(), 1.0e-9);
 }
