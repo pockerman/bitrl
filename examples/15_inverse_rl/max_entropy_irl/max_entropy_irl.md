@@ -133,6 +133,41 @@ demonstrations only repeat what the expert already showed; they never show it ch
 grass and water. That is the limit of recovering a reward from behaviour. A reward is identified
 only as far as the demonstrations exercise it.
 
+## Where the demonstrations started, and a prior
+
+Section 5 of the output fits the reward twice more. Both fits start from where the demonstrations
+began. The second also puts a prior on the weights.
+
+**The starts.** The fit above compares the demonstrations with a policy started as the grid starts
+episodes, but Ziebart et al. (2008) start the policy where the demonstrations started, with
+`start_distribution(demos, env.n_states())`. That closes most of the gap. From the grid's starts the
+expert's own policy expects a discounted goal count of 0.511, against the demonstrations' 0.547;
+from the demonstrations' starts it expects 0.540. The rest is the luck of the slips. The fit still
+does not converge: after 200 steps the gradient is 0.22 rather than 0.37, and the weights are 8.8
+times the length of the true ones rather than 10.8. Its best policy loses 0.075 of the true reward
+on its grid and 1.24 on the new one.
+
+**Why it still does not converge.** Even with the counts exactly right, the expert is the best
+policy of the true reward, so its feature counts are as far as any policy can go in the direction of
+the true weights: they lie on the edge of what policies can reach. A soft policy, which takes every
+action sometimes, reaches that edge only as its weights go to infinity. So, without a prior,
+maximum-entropy IRL of an optimal, deterministic expert has no maximum to converge to, however many
+demonstrations it is given.
+
+**The prior.** A standard normal prior on the weights turns the fit into a most-probable estimate
+with a penalty of \f$\frac{1}{2m} \lVert w \rVert^2\f$ for \f$m\f$ demonstrations, `l2 = 1.0 / m`
+in MaxEntIRLConfig, 0.02 here; with more demonstrations the prior counts for less. The objective
+then has a maximum, and the gradient comes down to the tolerance after 1398 steps. The answer
+barely changes: the weights are 8.4 times the true ones, in the same direction (cosine 0.64), and
+their best policy loses the same 0.075 and 1.24. The prior makes the fit converge; it does not make
+the reward better.
+
+With fresh draws of 5, 50 and 500 demonstrations, each from its own starts and with its own prior,
+5 and 50 converge, after 122 and 1183 steps. 500, with a prior of only 0.002, does not within 5000
+steps, but its reward is the best of the example: its best policy loses 0.015 of the true reward on
+its grid and 0.090 on the new one, where the 500 of section 4 lose 1.24. Whether the starts or the
+longer fit makes that difference, this example does not show.
+
 ## Running the example
 
 @code{.sh}
@@ -144,7 +179,8 @@ python examples/tools/feature_grid_gif.py feature_grid_new_grid.txt \
     --episodes 1,0 --out max_entropy_irl.gif
 @endcode
 
-It takes under a second: each of the 200 steps is a soft value iteration on 80 cells.
+It takes about three seconds: each step is a soft value iteration on 80 cells, 200 steps for each
+fit of sections 2 to 4 and up to 5000 for those of section 5 with the prior.
 
 ## Output
 
@@ -191,7 +227,38 @@ It takes under a second: each of the 200 steps is a soft value iteration on 80 c
                50     0.0753     1.1495       0.66
               500     0.0753     1.2415       0.64
 
+5. From where the demonstrations started, not from the grid's own starts
+   the discounted count of the goal: 0.547 in the demonstrations; the expert's policy
+   expects 0.511 from the grid's starts and 0.540 from the demonstrations'
+     step   gradient   log-likelihood   EVD of its best policy   cosine to the true weights
+       25     0.8713          -3.0802                   0.1073                           0.60
+       50     0.5460          -2.0706                   0.0866                           0.62
+       75     0.4165          -1.6150                   0.0866                           0.63
+      100     0.3439          -1.3450                   0.0769                           0.63
+      125     0.2970          -1.1637                   0.0769                           0.63
+      150     0.2642          -1.0323                   0.0753                           0.64
+      175     0.2399          -0.9322                   0.0753                           0.64
+      200     0.2212          -0.8529                   0.0753                           0.64
+   stopped after 200 steps
+                                        road  grass  water   goal
+   from the demonstrations' starts     -0.39  -0.68  -0.62  +0.08   cosine 0.64
+   8.8 times the length of the true weights; EVD of its best policy 0.0753 on its grid, 1.2415 on the new one
+
+   and with a standard normal prior on the weights, an L2 penalty of 0.020, for up to 5000 steps
+     step   gradient   log-likelihood   EVD of its best policy   cosine to the true weights
+      500     0.0144          -0.9731                   0.0753                           0.64
+     1000     0.0009          -0.9361                   0.0753                           0.64
+     1398     0.0001          -0.9339                   0.0753                           0.64
+   the gradient came down to the tolerance after 1398 steps
+                                        road  grass  water   goal
+   with the prior                      -0.39  -0.67  -0.62  +0.08   cosine 0.64
+   8.4 times the length of the true weights; EVD of its best policy 0.0753 on its grid, 1.2415 on the new one
+
+   both, with more or fewer demonstrations
+   demonstrations   its grid   new grid     cosine  converged
+                5     0.1205     1.3483       0.60  122 steps
+               50     0.0753     1.1495       0.66 1183 steps
+              500     0.0153     0.0898       0.68         no
+
    wrote expert_new_grid.csv, maxent_new_grid.csv, apprenticeship_new_grid.csv and feature_grid_new_grid.txt
 @endcode
-
-The EVD is in the discounted return of the true reward, from the dynamics.

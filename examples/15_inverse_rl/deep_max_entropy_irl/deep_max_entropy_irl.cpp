@@ -10,6 +10,8 @@
 //    they ascend, and the log-likelihood of the demonstrations.
 // 3. The rewards they recovered, for each kind of cell.
 // 4. On a grid the expert never saw: the best policy of each reward, scored by the true reward.
+// 5. Both again, from where the demonstrations started rather than from the grid's own starts, as
+//    in Ziebart et al. (2008), and with a standard normal prior on the rewards of the states.
 //
 // Writes expert_marsh.csv, deep_marsh.csv, linear_marsh.csv and feature_grid_marsh.txt, which
 // examples/tools/feature_grid_gif.py draws.
@@ -47,6 +49,7 @@ using bitrl::rl::irl::expected_value_difference;
 using bitrl::rl::irl::optimal_policy;
 using bitrl::rl::irl::policy_value;
 using bitrl::rl::irl::record_demonstrations;
+using bitrl::rl::irl::start_distribution;
 using bitrl::rl::irl::state_visits;
 using bitrl::rl::irl::uniform_policy;
 
@@ -328,6 +331,56 @@ int main(int argc, char **argv)
                 expected_value_difference(new_grid, true_rewards(new_grid), random,
                                           new_grid.start_distribution(), GAMMA,
                                           new_grid.max_steps()));
+
+    std::printf("\n5. From where the demonstrations started, with a standard normal prior on the "
+                "rewards\n");
+    const auto demo_start = start_distribution(demos, env.n_states());
+    {
+        const DynVec<real_t> goal = features.col(3).transpose();
+        const auto soonest = optimal_policy(env, goal, GAMMA);
+        std::printf(
+            "   discounted visits to the goal: %.4f in the demonstrations, at most %.4f for "
+            "any policy\n   from their starts\n",
+            state_visits(demos, env.n_states(), GAMMA).dot(goal),
+            policy_value(env, soonest, goal, demo_start, GAMMA, env.max_steps()));
+    }
+    DeepMaxEntIRLConfig map_config = config;
+    map_config.hidden = DeepMaxEntIRLConfig{}.hidden;
+    map_config.reward_l2 = 1.0 / static_cast<real_t>(n_demonstrations);
+    DeepMaxEntIRL deep_map(5, map_config);
+    map_config.hidden = {};
+    DeepMaxEntIRL linear_map(5, map_config);
+    const auto deep_map_result = deep_map.fit(env, features, demo_start, demos);
+    const auto linear_map_result = linear_map.fit(env, features, demo_start, demos);
+    std::printf("   an L2 penalty of %.3f on the rewards; the objective g less the penalty\n",
+                map_config.reward_l2);
+    std::printf("     step      objective g      log-likelihood         gradient\n");
+    std::printf("              deep   linear      deep   linear      deep   linear\n");
+    for (uint_t k = 0; k <= iterations; ++k)
+    {
+        if (!(k % 50 == 0 || k == iterations))
+        {
+            continue;
+        }
+        std::printf("   %6lu %8.3f %8.3f  %8.3f %8.3f  %8.3f %8.3f\n", k,
+                    deep_map_result.objectives[k], linear_map_result.objectives[k],
+                    deep_map_result.log_likelihoods[k], linear_map_result.log_likelihoods[k],
+                    deep_map_result.gradient_norms[k], linear_map_result.gradient_norms[k]);
+    }
+    std::printf("   %-14s %8s %8s %8s\n", "", "true", "deep", "linear");
+    const auto deep_map_road = mean_of(env, deep_map_result.rewards, KINDS[0]);
+    const auto linear_map_road = mean_of(env, linear_map_result.rewards, KINDS[0]);
+    for (const auto &kind : KINDS)
+    {
+        std::printf("   %-14s %+8.2f %+8.2f %+8.2f\n", kind.name, kind.truth - ROAD,
+                    mean_of(env, deep_map_result.rewards, kind) - deep_map_road,
+                    mean_of(env, linear_map_result.rewards, kind) - linear_map_road);
+    }
+    std::printf("   %-24s %10s %10s\n", "EVD", "its grid", "new grid");
+    std::printf("   %-24s %10.4f %10.4f\n", "deep", evd(env, deep_map_result.rewards),
+                evd(new_grid, deep_map.rewards(new_features)));
+    std::printf("   %-24s %10.4f %10.4f\n", "linear", evd(env, linear_map_result.rewards),
+                evd(new_grid, linear_map.rewards(new_features)));
 
     // episodes on the new grid, for the GIF
     demonstrations_of(new_grid, true_rewards(new_grid), 20, 100000).save_csv("expert_marsh.csv");

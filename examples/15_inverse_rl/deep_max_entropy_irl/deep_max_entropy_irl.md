@@ -112,6 +112,31 @@ slipping, and the demonstrations say little more about water than that it is rar
 \ref bitrl_example_max_entropy_irl, a reward is recovered only as far as the demonstrations
 exercise it, however flexible the model of it.
 
+## Where the demonstrations started, and a prior
+
+Section 5 of the output fits both rewards again, from where the demonstrations started, with
+`start_distribution(demos, env.n_states())`, as in Ziebart et al. (2008), and with a standard normal
+prior on the reward of every state: `reward_l2 = 1.0 / m` in DeepMaxEntIRLConfig for \f$m\f$
+demonstrations, 0.02 here, which subtracts \f$\frac{1}{2m} \sum_s R(s)^2\f$ from the objective.
+
+From the demonstrations' starts the gap nearly closes: no policy visits the goal more than 0.5504,
+against the demonstrations' 0.5507, which the slips explain. And the expert, as the best policy of
+the true reward, is on the edge of what policies can reach, which a soft policy reaches only with
+rewards without bound (see \ref bitrl_example_max_entropy_irl). The prior gives the objective a
+maximum. The deep objective levels off at about -8.3 by step 100, and the linear one is still
+rising slowly at -8.9 after 300. The rewards stay bounded: the goal is 10.2 above a road, not 110.
+
+The norm of the gradient with respect to the rewards does not go to 0, and need not. The network
+reads only the five features of a cell, so it cannot move the reward of each state on its own, and
+at its maximum only the part of the gradient it can follow vanishes. That the objective levels off
+shows that the deep fit has converged.
+
+It converges to a worse reward for the new grid. Its best policy loses 0.162 of the true reward on
+its grid but 0.610 on the new one, against 0.279 without the prior, and its reward has dry grass
+above a road. The prior pulls every reward towards 0, and the small differences between road and
+grass, which the demonstrations show only weakly, are lost. The linear reward does as before, 0.278
+and 0.542. Here the prior buys convergence at the cost of the deep reward's transfer.
+
 ## Running the example
 
 @code{.sh}
@@ -123,8 +148,9 @@ python examples/tools/feature_grid_gif.py feature_grid_marsh.txt \
     --episodes 1,2 --out deep_max_entropy_irl.gif
 @endcode
 
-It takes about a second: 300 steps of each method, each a soft value iteration on 80 cells and a
-pass of the network over them.
+It takes about two seconds: 300 steps of each method, from the grid's starts and again from the
+demonstrations' with the prior, each a soft value iteration on 80 cells and a pass of the network
+over them.
 
 ## Output
 
@@ -170,7 +196,29 @@ pass of the network over them.
    linear                       0.2731     0.5423
    moving at random             7.7156     4.2198
 
+5. From where the demonstrations started, with a standard normal prior on the rewards
+   discounted visits to the goal: 0.5507 in the demonstrations, at most 0.5504 for any policy
+   from their starts
+   an L2 penalty of 0.020 on the rewards; the objective g less the penalty
+     step      objective g      log-likelihood         gradient
+              deep   linear      deep   linear      deep   linear
+        0  -26.657  -33.932   -26.409  -33.320     4.745    5.663
+       50   -8.606  -22.552    -4.559  -22.261     0.887    3.711
+      100   -8.466  -15.364    -4.610  -14.447     0.946    3.682
+      150   -8.350  -10.452    -4.532   -8.422     0.929    2.657
+      200   -8.298   -9.252    -4.480   -6.388     0.914    1.855
+      250   -8.284   -8.981    -4.452   -5.656     0.911    1.589
+      300   -8.290   -8.891    -4.425   -5.319     0.877    1.476
+                      true     deep   linear
+   road              +0.00    +0.00    +0.00
+   road by water     +0.00    +0.42    -0.35
+   dry grass         -0.05    +0.73    +0.23
+   marsh             -0.95    -0.25    -0.12
+   water             -0.95    -0.31    -0.74
+   goal              +1.05   +10.24   +12.07
+   EVD                        its grid   new grid
+   deep                         0.1618     0.6104
+   linear                       0.2777     0.5423
+
    wrote expert_marsh.csv, deep_marsh.csv, linear_marsh.csv and feature_grid_marsh.txt
 @endcode
-
-The EVD is in the discounted return of the true reward, from the dynamics.

@@ -184,6 +184,43 @@ DynVec<real_t> state_visits(const Demonstrations<StateType, ActionType> &demonst
     return visits / static_cast<real_t>(demonstrations.size());
 }
 
+///
+/// \brief Where demonstrations started: entry `s` is the share of the demonstrations whose first
+/// state is `s`.
+///
+/// Maximum-entropy IRL compares the demonstrations' visits with the expected visits of a policy
+/// from a distribution of first states. From the environment's own distribution, a draw of
+/// demonstrations that happened to start near the goal reaches it more often than any policy can,
+/// and no reward matches it; from the demonstrations' own starts, as in Ziebart et al. (2008), the
+/// expert's policy matches them exactly when the dynamics are deterministic. Throws
+/// std::invalid_argument for no demonstrations or one without states, and std::out_of_range for a
+/// state not less than `n_states`.
+///
+template <std::integral StateType, typename ActionType>
+DynVec<real_t> start_distribution(const Demonstrations<StateType, ActionType> &demonstrations,
+                                  uint_t n_states)
+{
+    if (demonstrations.empty())
+    {
+        throw std::invalid_argument("start_distribution: no demonstrations");
+    }
+    DynVec<real_t> start = DynVec<real_t>::Zero(n_states);
+    for (const auto &t : demonstrations)
+    {
+        if (t.states.empty())
+        {
+            throw std::invalid_argument("start_distribution: a demonstration without states");
+        }
+        const auto s = static_cast<uint_t>(t.states.front());
+        if (s >= n_states)
+        {
+            throw std::out_of_range("start_distribution: no state " + std::to_string(s));
+        }
+        start[s] += 1.0;
+    }
+    return start / static_cast<real_t>(demonstrations.size());
+}
+
 } // namespace rl::irl
 } // namespace bitrl
 
