@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.14.1](https://github.com/pockerman/bitrl/compare/v13.14.0...v13.14.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **irl:** AIRL's shaping reads the whole pose, so it learns the expert's value ([#315](https://github.com/pockerman/bitrl/issues/315)) ([f45bdb9](https://github.com/pockerman/bitrl/commit/f45bdb9854494d7ca3a520fefa1b259776a44d75))
+
 ## [13.14.0](https://github.com/pockerman/bitrl/compare/v13.13.0...v13.14.0) (2026-12-15)
 
 
