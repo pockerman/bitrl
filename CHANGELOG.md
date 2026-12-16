@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.15.1](https://github.com/pockerman/bitrl/compare/v13.15.0...v13.15.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **irl:** MaxEnt IRL from the demonstrations' starts, and a prior so it converges ([#319](https://github.com/pockerman/bitrl/issues/319)) ([4f61021](https://github.com/pockerman/bitrl/commit/4f61021af0264381c19994420eb655b4c8df1714))
+
 ## [13.15.0](https://github.com/pockerman/bitrl/compare/v13.14.1...v13.15.0) (2026-12-16)
 
 
