@@ -1,5 +1,13 @@
 # Changelog
 
+## [13.17.0](https://github.com/pockerman/bitrl/compare/v13.16.0...v13.17.0) (2026-12-16)
+
+
+### Features
+
+* **irl:** a reward learned from comparisons, with T-REX and D-REX ([#328](https://github.com/pockerman/bitrl/issues/328)) ([b873229](https://github.com/pockerman/bitrl/commit/b87322984f1b80b82cebeb54be2ea772f657d6a7))
+* **irl:** walls in FeatureGridWorld, and AIRL's reward after the dynamics change ([#327](https://github.com/pockerman/bitrl/issues/327)) ([20426e4](https://github.com/pockerman/bitrl/commit/20426e411966fde92d1f8c357414cca5fd83328c))
+
 ## [13.16.0](https://github.com/pockerman/bitrl/compare/v13.15.3...v13.16.0) (2026-12-16)
 
 
