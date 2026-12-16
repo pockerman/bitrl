@@ -16,12 +16,8 @@ documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/
 
 <table>
   <tr>
-    <td width="50%"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_search.gif" alt="Monte Carlo tree search weighing the commands of a robot"></a></td>
-    <td width="50%"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_lap.gif" alt="A robot planning its way around a track with Monte Carlo tree search"></a></td>
-  </tr>
-  <tr>
-    <td>Monte Carlo tree search drives bitsim's Chrono robot along a line and around boxes. Every 0.2 s it runs 400 simulations, 5 s ahead, in a fast model of the track. Each line is where one of the five commands leads; the robot takes the green one, and the wider an orange line, the more simulations tried its command. <a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html">Example</a></td>
-    <td>With nothing but those plans the robot goes once around the track in 47.7 s, without touching a box, faster than bitsim's hand written controller; each decision takes about 4 ms. <a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html">Example</a></td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_search.gif" alt="Monte Carlo tree search weighing the commands of a robot"></a><br>Monte Carlo tree search drives bitsim's Chrono robot along a line and around boxes. Every 0.2 s it runs 400 simulations, 5 s ahead, in a fast model of the track. Each line is where one of the five commands leads; the robot takes the green one, and the wider an orange line, the more simulations tried its command.</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_lap.gif" alt="A robot planning its way around a track with Monte Carlo tree search"></a><br>With nothing but those plans the robot goes once around the track in 47.7 s, without touching a box, faster than bitsim's hand written controller; each decision takes about 4 ms.</td>
   </tr>
 </table>
 
@@ -51,28 +47,32 @@ Every example has a page on the documentation site that explains it, and the
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_multi_armed_bandits.html"><img src="examples/05_bandits/multi_armed_bandits/multi_armed_bandits.gif" alt="Thompson sampling and epsilon-greedy finding the best of five arms"></a><br>Thompson sampling and epsilon-greedy finding the best of five arms</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_softmax_bandits.html"><img src="examples/05_bandits/softmax_bandits/softmax_bandits.gif" alt="A soft-max policy on ten arms"></a><br>A soft-max policy on ten arms</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_iterative_policy_evaluation.html"><img src="examples/06_dynamic_programming/iterative_policy_evaluation/iterative_policy_evaluation.gif" alt="Iterative policy evaluation of the random policy on the slippery lake"></a><br>Iterative policy evaluation of the random policy on the slippery lake</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_multi_armed_bandits.html"><img src="examples/05_bandits/multi_armed_bandits/multi_armed_bandits.gif" alt="Thompson sampling and epsilon-greedy finding the best of five arms"></a><br>Thompson sampling and epsilon-greedy finding the best of five arms</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_softmax_bandits.html"><img src="examples/05_bandits/softmax_bandits/softmax_bandits.gif" alt="A soft-max policy on ten arms"></a><br>A soft-max policy on ten arms</td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_policy_iteration.html"><img src="examples/06_dynamic_programming/policy_iteration/policy_iteration.gif" alt="Policy iteration: the optimal policy in 4 iterations"></a><br>Policy iteration: the optimal policy in 4 iterations</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_value_iteration.html"><img src="examples/06_dynamic_programming/value_iteration/value_iteration.gif" alt="Value iteration: the values spread back from the goal in 7 sweeps"></a><br>Value iteration: the values spread back from the goal in 7 sweeps</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_first_visit_monte_carlo.html"><img src="examples/07_monte_carlo/first_visit_monte_carlo/first_visit_monte_carlo.gif" alt="First visit Monte Carlo estimates of the same values from sampled episodes"></a><br>First visit Monte Carlo estimates of the same values from sampled episodes</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_iterative_policy_evaluation.html"><img src="examples/06_dynamic_programming/iterative_policy_evaluation/iterative_policy_evaluation.gif" alt="Iterative policy evaluation of the random policy on the slippery lake"></a><br>Iterative policy evaluation of the random policy on the slippery lake</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_policy_iteration.html"><img src="examples/06_dynamic_programming/policy_iteration/policy_iteration.gif" alt="Policy iteration: the optimal policy in 4 iterations"></a><br>Policy iteration: the optimal policy in 4 iterations</td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_q_learning.html"><img src="examples/08_temporal_difference/cliff_walking_compared.gif" alt="Q-learning, double Q-learning, expected SARSA and SARSA on CliffWalking"></a><br>Q-learning, double Q-learning, expected SARSA and SARSA on CliffWalking</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_dqn.html"><img src="examples/09_deep_rl/dqn/dqn.gif" alt="DQN: the shortest way around the wall and the pit"></a><br>DQN: the shortest way around the wall and the pit</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_dqn_experience_replay.html"><img src="examples/09_deep_rl/dqn_experience_replay/dqn_experience_replay.gif" alt="DQN with experience replay on random boards: 85 of 100 solved"></a><br>DQN with experience replay on random boards: 85 of 100 solved</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_value_iteration.html"><img src="examples/06_dynamic_programming/value_iteration/value_iteration.gif" alt="Value iteration: the values spread back from the goal in 7 sweeps"></a><br>Value iteration: the values spread back from the goal in 7 sweeps</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_first_visit_monte_carlo.html"><img src="examples/07_monte_carlo/first_visit_monte_carlo/first_visit_monte_carlo.gif" alt="First visit Monte Carlo estimates of the same values from sampled episodes"></a><br>First visit Monte Carlo estimates of the same values from sampled episodes</td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_reinforce.html"><img src="examples/09_deep_rl/reinforce/reinforce.gif" alt="REINFORCE on CartPole: 126 steps"></a><br>REINFORCE on CartPole: 126 steps</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_reinforce_baseline.html"><img src="examples/09_deep_rl/reinforce_baseline/reinforce_baseline.gif" alt="REINFORCE with a baseline: all 500 steps"></a><br>REINFORCE with a baseline: all 500 steps</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_a2c.html"><img src="examples/09_deep_rl/a2c/a2c.gif" alt="A2C: all 500 steps"></a><br>A2C: all 500 steps</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_q_learning.html"><img src="examples/08_temporal_difference/cliff_walking_compared.gif" alt="Q-learning, double Q-learning, expected SARSA and SARSA on CliffWalking"></a><br>Q-learning, double Q-learning, expected SARSA and SARSA on CliffWalking</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_dqn.html"><img src="examples/09_deep_rl/dqn/dqn.gif" alt="DQN: the shortest way around the wall and the pit"></a><br>DQN: the shortest way around the wall and the pit</td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_ppo_cartpole.html"><img src="examples/09_deep_rl/ppo_cartpole/ppo_cartpole.gif" alt="PPO: 339 steps"></a><br>PPO: 339 steps</td>
-    <td width="33%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_ppo_lunar_lander.html"><img src="examples/09_deep_rl/ppo_lunar_lander/ppo_lunar_lander.gif" alt="PPO on LunarLander: 9 of 10 landings"></a><br>PPO on LunarLander: 9 of 10 landings</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_dqn_experience_replay.html"><img src="examples/09_deep_rl/dqn_experience_replay/dqn_experience_replay.gif" alt="DQN with experience replay on random boards: 85 of 100 solved"></a><br>DQN with experience replay on random boards: 85 of 100 solved</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_reinforce.html"><img src="examples/09_deep_rl/reinforce/reinforce.gif" alt="REINFORCE on CartPole: 126 steps"></a><br>REINFORCE on CartPole: 126 steps</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_reinforce_baseline.html"><img src="examples/09_deep_rl/reinforce_baseline/reinforce_baseline.gif" alt="REINFORCE with a baseline: all 500 steps"></a><br>REINFORCE with a baseline: all 500 steps</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_a2c.html"><img src="examples/09_deep_rl/a2c/a2c.gif" alt="A2C: all 500 steps"></a><br>A2C: all 500 steps</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_ppo_cartpole.html"><img src="examples/09_deep_rl/ppo_cartpole/ppo_cartpole.gif" alt="PPO: 339 steps"></a><br>PPO: 339 steps</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_ppo_lunar_lander.html"><img src="examples/09_deep_rl/ppo_lunar_lander/ppo_lunar_lander.gif" alt="PPO on LunarLander: 9 of 10 landings"></a><br>PPO on LunarLander: 9 of 10 landings</td>
   </tr>
 </table>
 
