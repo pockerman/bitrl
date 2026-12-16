@@ -134,5 +134,6 @@ Every example has a page on the documentation site that explains it, and the
   </tr>
   <tr>
     <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_airl_warehouse.html"><img src="examples/15_inverse_rl/airl_warehouse/airl_warehouse.gif" alt="The scripted expert and a PPO agent trained on the reward AIRL recovered both drive to the goal"></a><br>AIRL on the warehouse robot: a reward recovered from a scripted controller, and a fresh PPO agent trained on it</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_airl_transfer.html"><img src="examples/15_inverse_rl/airl_transfer/airl_transfer.gif" alt="After a maze's wall has moved, the expert's own policy stays at the wall; AIRL's reward, planned in the new maze, leads to the goal"></a><br>AIRL after the dynamics change: a maze's wall moves, the expert's policy is stuck, AIRL's reward still leads to the goal</td>
   </tr>
 </table>

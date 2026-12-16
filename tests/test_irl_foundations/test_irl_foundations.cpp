@@ -266,6 +266,46 @@ TEST(TestFeatureGridWorld, TheSameSeedGivesTheSameEpisode)
     EXPECT_EQ(starts.size(), 2u);
 }
 
+// S # . .
+// . # . .
+// . . . G
+TEST(TestFeatureGridWorld, WallsBlockMovesAndHaveNoFeatures)
+{
+    auto env =
+        made({{"map", std::vector<std::string>{"S#..", ".#..", "...G"}}, {"slip", real_t(0.0)}});
+    const auto wall = Grid::state(0, 1);
+    EXPECT_EQ(env.cell(wall), '#');
+    EXPECT_DOUBLE_EQ(env.features().row(wall).sum(), 0.0);
+    for (uint_t a = 0; a < env.n_actions(); ++a)
+    {
+        EXPECT_TRUE(env.p(wall, a).empty());
+    }
+
+    // east from the start runs into the wall and stays
+    const auto &east = env.p(Grid::state(0, 0), Grid::EAST);
+    ASSERT_EQ(east.size(), 1u);
+    EXPECT_EQ(std::get<1>(east[0]), Grid::state(0, 0));
+    EXPECT_DOUBLE_EQ(std::get<0>(east[0]), 1.0);
+    env.reset(0);
+    EXPECT_EQ(env.step(Grid::EAST).observation(), Grid::state(0, 0));
+
+    // no move of any cell enters a wall
+    for (uint_t s = 0; s < env.n_states(); ++s)
+    {
+        for (uint_t a = 0; a < env.n_actions(); ++a)
+        {
+            for (const auto &[prob, next, reward, done] : env.p(s, a))
+            {
+                EXPECT_NE(env.cell(next), '#');
+            }
+        }
+    }
+
+    // the way to the goal goes round the wall
+    const auto [values, actions] = solve(env);
+    EXPECT_EQ(actions[Grid::state(0, 0)], Grid::SOUTH);
+}
+
 TEST(TestFeatureGridWorld, ValueIterationTakesTheRoad)
 {
     auto env = made({{"slip", real_t(0.0)}});
