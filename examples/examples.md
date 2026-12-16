@@ -141,7 +141,8 @@ IRL, the reward under which the expert's whole policy wins by the widest margin;
 learning, which matches the expert's feature expectations; maximum-entropy IRL, which recovers
 the expert's reward and takes it to a new grid, with a linear reward and with a network; GAIL,
 which imitates without the dynamics, by a game between a discriminator and PPO; and AIRL, which
-recovers a robot's reward from a scripted controller for a new policy to train on.
+recovers a robot's reward from a scripted controller for a new policy to train on, and a reward
+that still leads to the goal after a maze's wall has moved.
 
 - \ref bitrl_example_expert_demonstrations
 - \ref bitrl_example_behaviour_cloning
@@ -151,3 +152,4 @@ recovers a robot's reward from a scripted controller for a new policy to train o
 - \ref bitrl_example_deep_max_entropy_irl
 - \ref bitrl_example_gail_cartpole
 - \ref bitrl_example_airl_warehouse
+- \ref bitrl_example_airl_transfer

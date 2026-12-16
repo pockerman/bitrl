@@ -25,23 +25,25 @@ namespace envs::irl
 /// \brief A grid of terrain with known dynamics and a reward made of the features of its cells:
 /// the environment of the inverse reinforcement learning examples.
 ///
-/// Every cell is road (`.`), grass (`g`), water (`w`), a start (`S`, which is road) or the goal
-/// (`G`). A cell has four features, one-hot: road, grass, water and goal. The true reward of a
+/// Every cell is road (`.`), grass (`g`), water (`w`), a start (`S`, which is road), the goal
+/// (`G`) or a wall (`#`). A cell has four features, one-hot: road, grass, water and goal; a wall
+/// has none. The true reward of a
 /// step is the reward of the cell it enters, linear in that cell's features,
 /// \f$R(s') = w^\top \phi(s')\f$, with the weights of the `weights` make() option. By default
 /// road costs 0.05, grass 0.3, water 1, and the goal gives 1, so the agent goes to the goal along
 /// the roads, through grass when the detour is long, and through water only when it must.
 ///
 /// The agent moves north, east, south or west. With probability `slip` it moves to one side of
-/// the way it chose instead, either side with the same probability. A move off the grid leaves it
-/// where it is. The goal ends the episode, and so does the `max_steps` make() option, with
+/// the way it chose instead, either side with the same probability. A move off the grid or into
+/// a wall leaves it where it is, so walls change the dynamics and not the reward. The goal ends the
+/// episode, and so does the `max_steps` make() option, with
 /// `"truncated"` true in the information of the last time step. Only the last time step of an
 /// episode has `"truncated"` in its information. An episode starts on a start cell drawn at
 /// random.
 ///
 /// The dynamics are known: p() gives the outcomes of an action, as value iteration reads them, and
 /// features() the features of every cell, as inverse RL reads them. A goal cell is terminal and
-/// has no outcomes.
+/// has no outcomes, and so has a wall, which is never entered.
 ///
 /// reset(seed) starts the same episode for the same seed, on every platform: the random numbers
 /// come from a std::mt19937_64 and are turned into probabilities without the standard
@@ -198,6 +200,13 @@ class FeatureGridWorld final : public EnvBase<TimeStep<uint_t>, ScalarDiscreteEn
     /// The cell a move from `s` in direction `direction` reaches
     static uint_t move_(uint_t s, uint_t direction) noexcept;
 
+    // the move, unless it enters a wall
+    uint_t walled_move_(uint_t s, uint_t direction) const
+    {
+        const auto next = move_(s, direction);
+        return cell(next) == '#' ? s : next;
+    }
+
     /// The two directions to the sides of `direction`
     static std::array<uint_t, 2> sides_(uint_t direction) noexcept
     {
@@ -315,6 +324,8 @@ void FeatureGridWorld<NRows, NCols>::make(
         case 'w':
             features(s, WATER) = 1.0;
             break;
+        case '#':
+            break;
         case 'G':
             has_goal = true;
             features(s, GOAL) = 1.0;
@@ -355,7 +366,7 @@ template <uint_t NRows, uint_t NCols> void FeatureGridWorld<NRows, NCols>::build
     dynamics_.assign(N_STATES * N_ACTIONS, dynamics_type());
     for (uint_t s = 0; s < N_STATES; ++s)
     {
-        if (is_terminal(s))
+        if (is_terminal(s) || cell(s) == '#')
         {
             continue;
         }
@@ -379,9 +390,9 @@ template <uint_t NRows, uint_t NCols> void FeatureGridWorld<NRows, NCols>::build
                 outcomes.emplace_back(prob, next, r[next], is_terminal(next));
             };
             const auto sides = sides_(a);
-            add(move_(s, a), 1.0 - slip_);
-            add(move_(s, sides[0]), 0.5 * slip_);
-            add(move_(s, sides[1]), 0.5 * slip_);
+            add(walled_move_(s, a), 1.0 - slip_);
+            add(walled_move_(s, sides[0]), 0.5 * slip_);
+            add(walled_move_(s, sides[1]), 0.5 * slip_);
         }
     }
 }
@@ -421,7 +432,7 @@ FeatureGridWorld<NRows, NCols>::step(const action_type &action)
     {
         direction = sides_(action)[u < 1.0 - 0.5 * slip_ ? 0 : 1];
     }
-    state_ = move_(state_, direction);
+    state_ = walled_move_(state_, direction);
     ++n_steps_;
 
     const auto r = features_.row(state_).dot(weights_);

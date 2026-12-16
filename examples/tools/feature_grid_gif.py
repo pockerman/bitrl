@@ -1,6 +1,6 @@
 """Make a GIF of demonstrations on the grid of terrain that the inverse RL examples use.
 
-The examples write the map, a line a row (. road, g grass, w water, S a start,
+The examples write the map, a line a row (. road, g grass, w water, # a wall, S a start,
 G the goal), and demonstrations as Demonstrations::save_csv writes them:
 episode,step,state,action,reward, a row a state, the state numbered row by
 row, with no action and no reward on the last state of an episode.
@@ -24,7 +24,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 CELL = 34
-COLOURS = {".": "#d9d4c7", "S": "#d9d4c7", "g": "#8cc084", "w": "#5b8fd6", "G": "#e8b730"}
+COLOURS = {".": "#d9d4c7", "S": "#d9d4c7", "g": "#8cc084", "w": "#5b8fd6", "G": "#e8b730", "#": "#4a4a4a"}
 TRAIL = "#c0392b"
 HOLD = 4
 
