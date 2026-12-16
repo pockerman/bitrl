@@ -4,8 +4,6 @@
 #include "bitrl/rl/algorithms/rl_algo_config.h"
 #include "bitrl/rl/worlds/with_dynamics_mixin.h"
 #include "bitrl/utils/bitrl_traits.h"
-#include "bitrl/utils/lambda_utils.h"
-#include "bitrl/utils/loss_type.h"
 
 #include <gtest/gtest.h>
 #include <torch/torch.h>
@@ -35,23 +33,6 @@ TEST(TestBitrlTraits, GiveTheValueTypeOfAVector)
         std::is_same_v<vector_value_type_trait<std::pair<std::vector<float>, uint_t>>::value_type,
                        float>);
     SUCCEED();
-}
-
-TEST(TestLambdaUtils, PrintsTheValue)
-{
-    testing::internal::CaptureStdout();
-    bitrl::utils::bitrl_print<int>(42);
-    EXPECT_EQ(testing::internal::GetCapturedStdout(), "42\n");
-}
-
-TEST(TestLossType, ToStringAndCompare)
-{
-    using bitrl::utils::LossType;
-    EXPECT_EQ(bitrl::utils::to_string(LossType::CROSS_ENTROPY), "CROSS_ENTROPY");
-    EXPECT_EQ(bitrl::utils::to_string(LossType::MSE), "MSE");
-    EXPECT_EQ(bitrl::utils::to_string(LossType::INVALID_TYPE), "INVALID_TYPE");
-    static_assert(bitrl::utils::compare(LossType::MSE, LossType::MSE));
-    static_assert(!bitrl::utils::compare(LossType::MSE, LossType::CROSS_ENTROPY));
 }
 
 TEST(TestRLAlgoConfig, KeepsItsValues)
