@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.15.3](https://github.com/pockerman/bitrl/compare/v13.15.2...v13.15.3) (2026-12-16)
+
+
+### Documentation
+
+* a README that points to the documentation site ([#323](https://github.com/pockerman/bitrl/issues/323)) ([4e3dc79](https://github.com/pockerman/bitrl/commit/4e3dc79f2864993d9bb8ce17b6fbf1e1793006f6))
+
 ## [13.15.2](https://github.com/pockerman/bitrl/compare/v13.15.1...v13.15.2) (2026-12-16)
 
 
