@@ -139,7 +139,9 @@ recorded from any policy and saved as CSV, and an environment with its reward re
 learned one; behaviour cloning, with a table and with a network, and DAgger; linear programming
 IRL, the reward under which the expert's whole policy wins by the widest margin; apprenticeship
 learning, which matches the expert's feature expectations; maximum-entropy IRL, which recovers
-the expert's reward and takes it to a new grid, with a linear reward and with a network; GAIL,
+the expert's reward and takes it to a new grid, with a linear reward and with a network; T-REX
+and D-REX, which learn a reward from demonstrations ranked worse to better, and can do better than
+the best of them; GAIL,
 which imitates without the dynamics, by a game between a discriminator and PPO; and AIRL, which
 recovers a robot's reward from a scripted controller for a new policy to train on.
 
@@ -149,5 +151,6 @@ recovers a robot's reward from a scripted controller for a new policy to train o
 - \ref bitrl_example_apprenticeship_learning
 - \ref bitrl_example_max_entropy_irl
 - \ref bitrl_example_deep_max_entropy_irl
+- \ref bitrl_example_ranked_demonstrations
 - \ref bitrl_example_gail_cartpole
 - \ref bitrl_example_airl_warehouse
