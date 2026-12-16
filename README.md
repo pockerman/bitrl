@@ -14,13 +14,6 @@ reinforcement learning uses <a href="https://pytorch.org/cppdocs/">libtorch</a>,
 bitrl is built on <a href="https://github.com/pockerman/bitsim">bitsim</a>, a library for robots, and the
 documentation of both is <a href="https://pockerman.github.io/bitsim_bitrl_docs/index.html">here</a>.
 
-<table>
-  <tr>
-    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_search.gif" alt="Monte Carlo tree search weighing the commands of a robot"></a><br>Monte Carlo tree search drives bitsim's Chrono robot along a line and around boxes. Every 0.2 s it runs 400 simulations, 5 s ahead, in a fast model of the track. Each line is where one of the five commands leads; the robot takes the green one, and the wider an orange line, the more simulations tried its command.</td>
-    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_lap.gif" alt="A robot planning its way around a track with Monte Carlo tree search"></a><br>With nothing but those plans the robot goes once around the track in 47.7 s, without touching a box, faster than bitsim's hand written controller; each decision takes about 4 ms.</td>
-  </tr>
-</table>
-
 ## What is in it
 
 | Area | What bitrl has |
@@ -73,6 +66,15 @@ Every example has a page on the documentation site that explains it, and the
   <tr>
     <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_ppo_cartpole.html"><img src="examples/09_deep_rl/ppo_cartpole/ppo_cartpole.gif" alt="PPO: 339 steps"></a><br>PPO: 339 steps</td>
     <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_ppo_lunar_lander.html"><img src="examples/09_deep_rl/ppo_lunar_lander/ppo_lunar_lander.gif" alt="PPO on LunarLander: 9 of 10 landings"></a><br>PPO on LunarLander: 9 of 10 landings</td>
+  </tr>
+</table>
+
+### Robotics
+
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_search.gif" alt="Monte Carlo tree search weighing the commands of a robot"></a><br>Monte Carlo tree search weighs a Chrono robot's five commands, 400 simulations every 0.2 s</td>
+    <td width="50%" align="center"><a href="https://pockerman.github.io/bitsim_bitrl_docs/bitrl_example_mcts_line_following.html"><img src="examples/10_robotics/mcts_line_following/mcts_line_following_lap.gif" alt="A robot planning its way around a track with Monte Carlo tree search"></a><br>Planning alone, the robot laps the track in 47.7 s without touching a box</td>
   </tr>
 </table>
 
