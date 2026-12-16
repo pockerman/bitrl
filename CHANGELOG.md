@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.15.0](https://github.com/pockerman/bitrl/compare/v13.14.1...v13.15.0) (2026-12-16)
+
+
+### Features
+
+* **irl:** an absorbing state for GAIL, so ending an episode is not worth 0 ([#317](https://github.com/pockerman/bitrl/issues/317)) ([9b0afa6](https://github.com/pockerman/bitrl/commit/9b0afa64cd7a60011aa621c5eebf6021555d793d))
+
 ## [13.14.1](https://github.com/pockerman/bitrl/compare/v13.14.0...v13.14.1) (2026-12-16)
 
 
