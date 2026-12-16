@@ -1,5 +1,12 @@
 # Changelog
 
+## [13.18.0](https://github.com/pockerman/bitrl/compare/v13.17.0...v13.18.0) (2026-12-16)
+
+
+### Features
+
+* **irl:** learning from preferences while PPO learns ([#331](https://github.com/pockerman/bitrl/issues/331)) ([5efab1b](https://github.com/pockerman/bitrl/commit/5efab1b402f7403a04962bcbe9e40404cd4938e6))
+
 ## [13.17.0](https://github.com/pockerman/bitrl/compare/v13.16.0...v13.17.0) (2026-12-16)
 
 
