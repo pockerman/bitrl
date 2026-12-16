@@ -79,8 +79,13 @@ struct AIRLDiscriminatorConfig
     /// The steps of the expert, and as many of the policy, in a step of Adam
     uint_t batch_size{128};
 
-    /// The components of the state that g and h read; all of them when empty
+    /// The components of the state that the reward g reads; all of them when empty
     std::vector<uint_t> inputs;
+
+    /// The components of the state that the shaping h reads; all of them when empty. h becomes the
+    /// value of the expert's policy, which may depend on more of the state than the reward does:
+    /// the heading of a robot, say, when the reward depends only on where it is
+    std::vector<uint_t> shaping_inputs;
 
     /// The seed of the initial weights and of the batches
     uint_t seed{0};
@@ -121,8 +126,10 @@ struct AIRLStats
 /// \f$s'\f$. On a step that ends the episode at a terminal state, \f$h(s')\f$ is not counted:
 /// nothing follows it.
 ///
-/// The networks read the components of the state in `config.inputs`, standardised with the mean
-/// and the standard deviation of the expert's states.
+/// \f$g\f$ reads the components of the state in `config.inputs` and \f$h\f$ those in
+/// `config.shaping_inputs`, standardised with the mean and the standard deviation of the expert's
+/// states. At the optimum \f$h\f$ is the expert's value, so it needs every component the value
+/// depends on, even those the reward does not.
 ///
 class AIRLDiscriminator
 {
@@ -173,7 +180,7 @@ class AIRLDiscriminator
     struct Batch
     {
         torch_tensor_t states;      // all the components, for the policy
-        torch_tensor_t inputs;      // the components g and h read, standardised
+        torch_tensor_t inputs;      // the states, standardised
         torch_tensor_t next_inputs; // the same, of the states entered
         torch_tensor_t terminals;   // 1 for a step that ended the episode at a terminal state
         torch_tensor_t actions;
@@ -183,7 +190,19 @@ class AIRLDiscriminator
                  const std::vector<state_type> &next_states,
                  const std::vector<bool> &terminals) const;
     torch_tensor_t raw_(const std::vector<state_type> &states) const;
-    torch_tensor_t select_(const torch_tensor_t &raw) const;
+    torch_tensor_t standardised_(const std::vector<state_type> &states) const
+    {
+        return (raw_(states) - mean_) / scale_;
+    }
+    torch_tensor_t g_of_(const torch_tensor_t &x) const
+    {
+        return g_->forward(x.index_select(1, g_index_)).squeeze(1);
+    }
+    torch_tensor_t h_of_(const torch_tensor_t &x) const
+    {
+        return h_->forward(x.index_select(1, h_index_)).squeeze(1);
+    }
+    torch_tensor_t index_of_(const std::vector<uint_t> &components) const;
     torch_tensor_t f_(const torch_tensor_t &inputs, const torch_tensor_t &next_inputs,
                       const torch_tensor_t &terminals) const;
     static torch::nn::Sequential network_(int64_t n_inputs, const std::vector<uint_t> &hidden);
@@ -191,7 +210,8 @@ class AIRLDiscriminator
     uint_t n_inputs_;
     uint_t n_actions_;
     AIRLDiscriminatorConfig config_;
-    torch_tensor_t index_;
+    torch_tensor_t g_index_;
+    torch_tensor_t h_index_;
     mutable torch::nn::Sequential g_{nullptr};
     mutable torch::nn::Sequential h_{nullptr};
     std::unique_ptr<torch::optim::Adam> optimiser_;
@@ -235,24 +255,8 @@ inline AIRLDiscriminator::AIRLDiscriminator(const demonstrations_type &expert, u
     {
         throw std::invalid_argument("AIRLDiscriminator: gamma must be in (0, 1]");
     }
-    std::vector<int64_t> index;
-    for (const auto i : config_.inputs)
-    {
-        if (i >= n_inputs_)
-        {
-            throw std::invalid_argument("AIRLDiscriminator: no component " + std::to_string(i) +
-                                        " in a state of " + std::to_string(n_inputs_));
-        }
-        index.push_back(static_cast<int64_t>(i));
-    }
-    if (index.empty())
-    {
-        for (uint_t i = 0; i < n_inputs_; ++i)
-        {
-            index.push_back(static_cast<int64_t>(i));
-        }
-    }
-    index_ = torch::tensor(index, torch::kLong);
+    g_index_ = index_of_(config_.inputs);
+    h_index_ = index_of_(config_.shaping_inputs);
 
     std::vector<state_type> states, next_states;
     std::vector<action_type> actions;
@@ -274,17 +278,16 @@ inline AIRLDiscriminator::AIRLDiscriminator(const demonstrations_type &expert, u
     }
 
     // standardise with the expert's states
-    const auto selected = select_(raw_(states));
-    mean_ = selected.mean(0);
-    scale_ = selected.std(0, /*unbiased=*/false);
+    const auto all = raw_(states);
+    mean_ = all.mean(0);
+    scale_ = all.std(0, /*unbiased=*/false);
     scale_ = torch::where(scale_ > 1.0e-6, scale_, torch::ones_like(scale_));
     expert_ = batch_(states, actions, next_states, terminals);
     expert_actions_ = expert_.actions;
 
     torch::manual_seed(config_.seed);
-    const auto width = index_.size(0);
-    g_ = network_(width, config_.hidden);
-    h_ = network_(width, config_.hidden);
+    g_ = network_(g_index_.size(0), config_.hidden);
+    h_ = network_(h_index_.size(0), config_.hidden);
     std::vector<torch_tensor_t> parameters = g_->parameters();
     for (const auto &p : h_->parameters())
     {
@@ -314,9 +317,26 @@ inline torch_tensor_t AIRLDiscriminator::raw_(const std::vector<state_type> &sta
         .clone();
 }
 
-inline torch_tensor_t AIRLDiscriminator::select_(const torch_tensor_t &raw) const
+inline torch_tensor_t AIRLDiscriminator::index_of_(const std::vector<uint_t> &components) const
 {
-    return raw.index_select(1, index_);
+    std::vector<int64_t> index;
+    for (const auto i : components)
+    {
+        if (i >= n_inputs_)
+        {
+            throw std::invalid_argument("AIRLDiscriminator: no component " + std::to_string(i) +
+                                        " in a state of " + std::to_string(n_inputs_));
+        }
+        index.push_back(static_cast<int64_t>(i));
+    }
+    if (index.empty())
+    {
+        for (uint_t i = 0; i < n_inputs_; ++i)
+        {
+            index.push_back(static_cast<int64_t>(i));
+        }
+    }
+    return torch::tensor(index, torch::kLong);
 }
 
 inline AIRLDiscriminator::Batch AIRLDiscriminator::batch_(
@@ -325,8 +345,8 @@ inline AIRLDiscriminator::Batch AIRLDiscriminator::batch_(
 {
     Batch b;
     b.states = raw_(states);
-    b.inputs = (select_(b.states) - mean_) / scale_;
-    b.next_inputs = (select_(raw_(next_states)) - mean_) / scale_;
+    b.inputs = (b.states - mean_) / scale_;
+    b.next_inputs = standardised_(next_states);
     std::vector<float> ends(terminals.begin(), terminals.end());
     b.terminals = torch::tensor(ends);
     std::vector<int64_t> a;
@@ -346,9 +366,9 @@ inline torch_tensor_t AIRLDiscriminator::f_(const torch_tensor_t &inputs,
                                             const torch_tensor_t &next_inputs,
                                             const torch_tensor_t &terminals) const
 {
-    const auto g = g_->forward(next_inputs).squeeze(1);
-    const auto h = h_->forward(inputs).squeeze(1);
-    const auto h_next = h_->forward(next_inputs).squeeze(1);
+    const auto g = g_of_(next_inputs);
+    const auto h = h_of_(inputs);
+    const auto h_next = h_of_(next_inputs);
     return g + static_cast<float>(config_.gamma) * (1.0 - terminals) * h_next - h;
 }
 
@@ -424,23 +444,21 @@ inline AIRLStats AIRLDiscriminator::update(const Transitions &policy, const LogP
 inline real_t AIRLDiscriminator::reward(const state_type &state) const
 {
     torch::NoGradGuard no_grad;
-    const auto x = (select_(raw_({state})) - mean_) / scale_;
-    return g_->forward(x).item<real_t>();
+    return g_of_(standardised_({state})).item<real_t>();
 }
 
 inline real_t AIRLDiscriminator::shaping(const state_type &state) const
 {
     torch::NoGradGuard no_grad;
-    const auto x = (select_(raw_({state})) - mean_) / scale_;
-    return h_->forward(x).item<real_t>();
+    return h_of_(standardised_({state})).item<real_t>();
 }
 
 inline real_t AIRLDiscriminator::f(const state_type &state, const state_type &next,
                                    bool terminal) const
 {
     torch::NoGradGuard no_grad;
-    const auto x = (select_(raw_({state})) - mean_) / scale_;
-    const auto y = (select_(raw_({next})) - mean_) / scale_;
+    const auto x = standardised_({state});
+    const auto y = standardised_({next});
     return f_(x, y, torch::tensor({terminal ? 1.0f : 0.0f})).item<real_t>();
 }
 
