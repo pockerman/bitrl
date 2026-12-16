@@ -6,7 +6,7 @@ every step. Generative adversarial imitation learning (Ho and Ermon, 2016) does 
 trained by ordinary reinforcement learning, here bitrl's PPO, on a reward from the discriminator:
 it is paid for passing for the expert. The policy never sees the environment's own reward.
 
-![One test episode each: the scripted expert and the GAIL policy keep the pole up for all 500 steps; the policy GAIL trained with the logit of the discriminator lets it fall in 10.](gail_cartpole.gif)
+![One test episode each: the scripted expert and the GAIL policy keep the pole up for all 500 steps; the policy GAIL trained with the logit of the discriminator lets it fall in 10, and the one trained with the logit and an absorbing state in 86.](gail_cartpole.gif)
 
 ## What you need
 
@@ -65,6 +65,31 @@ The example therefore also trains GAIL with the logit of the discriminator,
 pair looks like the expert's and negative where it does not. It carries no bonus for going on, so
 it shows what the discriminator alone teaches.
 
+## The absorbing state
+
+Both forms share a flaw (Kostrikov et al., 2019): once the pole falls, the rest of the episode is
+worth 0. With a reward that is always positive, 0 is a loss, and the policy learns to go on; with
+one that can be negative, 0 can be a gain, and the policy learns to stop, whatever the expert did.
+Neither lesson comes from the expert.
+
+Their remedy is an *absorbing state*. After a step that ends the episode at a terminal state, the
+episode enters a state it never leaves, and the discriminator learns how much that state looks like
+the expert's, through one more input that is 1 only there. The expert's demonstration is cut short
+after 500 steps, not ended by a fall, so the expert never enters it, and the reward of the absorbing
+state becomes low. The step that ends the episode earns, besides its own reward, the rest of the
+episode spent in the absorbing state, \f$\gamma\, r_{abs} / (1 - \gamma)\f$:
+
+@code{.cpp}
+GAILDiscriminatorConfig d_config;
+d_config.absorbing = true;
+// the demonstrations that ended at a terminal state, not cut short
+GAILDiscriminator discriminator(demos, 4, 2, d_config,
+                                [](const auto &t) { return t.n_steps() < MAX_STEPS; });
+GAILReward reward(discriminator, GAILRewardForm::LOGIT, /*gamma*/ 0.99);
+@endcode
+
+The example trains a fourth policy this way, on the logit of D.
+
 ## The test
 
 Every policy is scored as in \ref bitrl_example_behaviour_cloning, by 20 test episodes of up to
@@ -90,11 +115,24 @@ Over 600 episodes, the greedy policy every 100:
   pushes the expert's way in fewer than one state in ten. The likely reason is the survival bonus
   reversed: while the discriminator tells the policy from the expert, its logit is negative on the
   policy's pairs, every step costs, and the quickest way to stop paying is to drop the pole.
+- With the absorbing state, the logit of D does better, but late and only partly. For 400 episodes
+  the policy drops the pole after about 10 steps, as without it. By episode 500 it keeps the pole
+  up for about 87 steps and pushes the expert's way in 74% of the states, and it is the same at 600:
+  better than the logit alone, worse than \f$-\log(1 - D)\f$ or behaviour cloning.
+
+A likely reason for the slow start, which this example does not measure: the absorbing state stops
+the policy from falling only if its reward is clearly lower than that of the states the policy
+visits. At first the discriminator takes both for the policy's, with similar logits, and then
+falling now or a few steps later costs about the same: with \f$\gamma = 0.99\f$ the step that
+ends the episode is charged 99 times the absorbing state's reward, about what 99 more steps would
+cost. Only as the policy's own pairs begin to look like the expert's does falling become the worse
+choice.
 
 So the always-positive reward is not a detail. Here it helps, because the task is to survive. In
 a task whose episodes end in success, such as reaching a goal, it would teach the policy to put
 the goal off, and the logit form, which can be negative, teaches it to end the episode. Which form
-works depends on how the task's episodes end.
+works depends on how the task's episodes end, unless the absorbing state takes the ending into
+account, as it does here, though slowly.
 
 How much of GAIL's success here is imitation, not survival, this example cannot fully separate:
 PPO on CartPole's own reward, which knows nothing of the expert, also ends up agreeing with it in
@@ -105,11 +143,12 @@ PPO on CartPole's own reward, which knows nothing of the expert, also ends up ag
 @code{.sh}
 ./gail_cartpole [--demonstrations 1] [--episodes 600]
 python examples/tools/cart_pole_gif.py expert_episode.csv gail_episode.csv gail_logit_episode.csv \
-    --title "the expert" --title "GAIL, -log(1 - D)" --title "GAIL, logit of D" \
-    --every 4 --out gail_cartpole.gif
+    gail_absorbing_episode.csv --title "the expert" --title "GAIL, -log(1 - D)" \
+    --title "GAIL, logit of D" --title "GAIL, logit, absorbing" --every 4 --out gail_cartpole.gif
 @endcode
 
-It takes about a minute: three trainings of 600 episodes, most of them 500 steps long. The GIF's
+It takes about a minute: four trainings of 600 episodes, the two that keep the pole up mostly of
+500 steps. The GIF's
 episodes have no random pushes.
 
 ## Output
@@ -127,15 +166,16 @@ episodes have no random pushes.
    on average
 
 2. Training for 600 episodes, the greedy policy every 100
-              PPO, CartPole's reward GAIL, -log(1 - D)     GAIL, logit of D     
-    episode    steps  expert |cart|   steps  expert |cart|   steps  expert |cart|
-          0     32.6   60.2%  0.039     32.6   60.2%  0.039     32.6   60.2%  0.039
-        100    134.0   57.4%  0.764    377.6   67.4%  1.094     11.1    9.5%  0.054
-        200     59.6   61.2%  0.145    474.7   75.1%  0.736     11.1    9.5%  0.054
-        300    175.2   63.2%  0.595    456.8   89.5%  0.336      9.8    8.7%  0.046
-        400    321.9   70.7%  0.597    486.2   94.5%  0.176     11.1    9.5%  0.054
-        500    426.7   74.7%  0.594    499.8   86.4%  0.463     10.6    9.0%  0.049
-        600    496.2   88.6%  0.062    500.0   89.1%  0.356     10.3    3.9%  0.051
+              PPO, CartPole's reward GAIL, -log(1 - D)     GAIL, logit of D      GAIL, logit, absorbing
+    episode    steps  expert |cart|   steps  expert |cart|   steps  expert |cart|   steps  expert |cart|
+          0     32.6   60.2%  0.039     32.6   60.2%  0.039     32.6   60.2%  0.039     32.6   60.2%  0.039
+        100    134.0   57.4%  0.764    377.6   67.4%  1.094     11.1    9.5%  0.054      9.8    8.7%  0.046
+        200     59.6   61.2%  0.145    474.7   75.1%  0.736     11.1    9.5%  0.054     10.3    7.7%  0.050
+        300    175.2   63.2%  0.595    456.8   89.5%  0.336      9.8    8.7%  0.046     11.1    9.5%  0.054
+        400    321.9   70.7%  0.597    486.2   94.5%  0.176     11.1    9.5%  0.054     11.1    9.5%  0.054
+        500    426.7   74.7%  0.594    499.8   86.4%  0.463     10.6    9.0%  0.049     87.5   74.2%  0.067
+        600    496.2   88.6%  0.062    500.0   89.1%  0.356     10.3    3.9%  0.051     87.0   74.2%  0.062
 
-   wrote expert_episode.csv, gail_episode.csv and gail_logit_episode.csv
+   wrote expert_episode.csv, gail_episode.csv, gail_logit_episode.csv and
+   gail_absorbing_episode.csv
 @endcode

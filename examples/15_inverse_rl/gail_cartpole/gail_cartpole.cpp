@@ -5,15 +5,17 @@
 // The policy never sees CartPole's reward.
 //
 // 1. The scripted expert of behaviour_cloning and its demonstrations.
-// 2. Four policies trained for the same number of episodes, measured as they train: PPO on
+// 2. Five policies trained for the same number of episodes, measured as they train: PPO on
 //    CartPole's own reward; GAIL with its usual reward -log(1 - D), which is always positive; GAIL
-//    with the logit of D, which is not; and, for scale, behaviour cloning of the same
-//    demonstrations. Each is measured by how long its greedy policy keeps the pole up, how often it
-//    takes the expert's action in the states it visits, and how far the cart strays, with a quarter
-//    of its actions replaced by random pushes, as in behaviour_cloning.
+//    with the logit of D, which is not; GAIL with the logit of D and an absorbing state after the
+//    pole falls (Kostrikov et al., 2019), so that falling is not worth 0; and, for scale, behaviour
+//    cloning of the same demonstrations. Each is measured by how long its greedy policy keeps the
+//    pole up, how often it takes the expert's action in the states it visits, and how far the cart
+//    strays, with a quarter of its actions replaced by random pushes, as in behaviour_cloning.
 //
-// Writes expert_episode.csv, gail_episode.csv and gail_logit_episode.csv, one test episode of the
-// expert and of each greedy GAIL policy, for examples/tools/cart_pole_gif.py.
+// Writes expert_episode.csv, gail_episode.csv, gail_logit_episode.csv and
+// gail_absorbing_episode.csv, one test episode of the expert and of each greedy GAIL policy, for
+// examples/tools/cart_pole_gif.py.
 //
 // Usage: gail_cartpole [--demonstrations 1] [--episodes 600]
 
@@ -257,9 +259,11 @@ Run train_ppo(uint_t episodes, Actor &actor)
     return run;
 }
 
-// GAIL: PPO on the reward of the discriminator, the discriminator on the pairs PPO visited
+// GAIL: PPO on the reward of the discriminator, the discriminator on the pairs PPO visited. With
+// `absorbing`, the discriminator also learns the absorbing state the episode enters when the pole
+// falls; the expert's demonstrations are only cut short, after MAX_STEPS steps, so it never does.
 Run train_gail(uint_t episodes, const bitrl::rl::irl::Demonstrations<PoleState, uint_t> &demos,
-               GAILRewardForm form, Actor &actor)
+               GAILRewardForm form, bool absorbing, Actor &actor)
 {
     torch::manual_seed(1);
     actor = Actor();
@@ -267,8 +271,10 @@ Run train_gail(uint_t episodes, const bitrl::rl::irl::Demonstrations<PoleState, 
     auto opt = optimisers_of(actor, critic);
     GAILDiscriminatorConfig d_config;
     d_config.seed = 2;
-    GAILDiscriminator discriminator(demos, 4, 2, d_config);
-    GAILReward reward(discriminator, form);
+    d_config.absorbing = absorbing;
+    GAILDiscriminator discriminator(demos, 4, 2, d_config,
+                                    [](const auto &t) { return t.n_steps() < MAX_STEPS; });
+    GAILReward reward(discriminator, form, ppo_config(episodes).gamma);
     LearnedReward<CartPole, GAILReward> env(make_pole(1), reward);
 
     typedef LearnedReward<CartPole, GAILReward> env_type;
@@ -364,18 +370,23 @@ int main(int argc, char **argv)
                 MAX_STEPS);
 
     std::printf("2. Training for %lu episodes, the greedy policy every 100\n", episodes);
-    Actor ppo_actor{nullptr}, survival_actor{nullptr}, logit_actor{nullptr};
+    Actor ppo_actor{nullptr}, survival_actor{nullptr}, logit_actor{nullptr},
+        absorbing_actor{nullptr};
     const auto ppo = train_ppo(episodes, ppo_actor);
-    const auto survival = train_gail(episodes, demos, GAILRewardForm::SURVIVAL, survival_actor);
-    const auto logit = train_gail(episodes, demos, GAILRewardForm::LOGIT, logit_actor);
-    std::printf("   %8s   %-21s %-21s %-21s\n", "", "PPO, CartPole's reward", "GAIL, -log(1 - D)",
-                "GAIL, logit of D");
-    std::printf("   %8s   %6s %7s %6s  %6s %7s %6s  %6s %7s %6s\n", "episode", "steps", "expert",
-                "|cart|", "steps", "expert", "|cart|", "steps", "expert", "|cart|");
+    const auto survival =
+        train_gail(episodes, demos, GAILRewardForm::SURVIVAL, false, survival_actor);
+    const auto logit = train_gail(episodes, demos, GAILRewardForm::LOGIT, false, logit_actor);
+    const auto absorbing =
+        train_gail(episodes, demos, GAILRewardForm::LOGIT, true, absorbing_actor);
+    std::printf("   %8s   %-21s %-21s %-21s %-21s\n", "", "PPO, CartPole's reward",
+                "GAIL, -log(1 - D)", "GAIL, logit of D", "GAIL, logit, absorbing");
+    std::printf("   %8s   %6s %7s %6s  %6s %7s %6s  %6s %7s %6s  %6s %7s %6s\n", "episode", "steps",
+                "expert", "|cart|", "steps", "expert", "|cart|", "steps", "expert", "|cart|",
+                "steps", "expert", "|cart|");
     for (std::size_t k = 0; k < ppo.at.size(); ++k)
     {
         std::printf("   %8lu", ppo.at[k]);
-        for (const auto *run : {&ppo, &survival, &logit})
+        for (const auto *run : {&ppo, &survival, &logit, &absorbing})
         {
             const auto &s = run->scores[k];
             std::printf("   %6.1f %6.1f%% %6.3f", s.steps, 100.0 * s.agreement, s.cart);
@@ -389,6 +400,9 @@ int main(int argc, char **argv)
                   "gail_episode.csv");
     write_episode([&](const PoleState &st) { return logit_actor->greedy(st); },
                   "gail_logit_episode.csv");
-    std::printf("\n   wrote expert_episode.csv, gail_episode.csv and gail_logit_episode.csv\n");
+    write_episode([&](const PoleState &st) { return absorbing_actor->greedy(st); },
+                  "gail_absorbing_episode.csv");
+    std::printf("\n   wrote expert_episode.csv, gail_episode.csv, gail_logit_episode.csv and\n"
+                "   gail_absorbing_episode.csv\n");
     return 0;
 }
