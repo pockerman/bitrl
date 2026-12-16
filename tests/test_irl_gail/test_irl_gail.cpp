@@ -166,3 +166,100 @@ TEST(TestGAILDiscriminator, RejectsBadInputs)
     bad.add(demos[0].states[0], 2);
     EXPECT_THROW(discriminator.update(bad), std::invalid_argument);
 }
+
+TEST(TestGAILDiscriminator, LearnsTheAbsorbingStateFromTheEndings)
+{
+    torch::set_num_threads(1);
+    // the expert's demonstrations run for all 200 steps: cut short, not ended
+    const auto demos = expert_demonstrations(2);
+    GAILDiscriminatorConfig config;
+    config.absorbing = true;
+    const auto cut_short = [](const auto &t) { return t.n_steps() < 200; };
+    GAILDiscriminator discriminator(demos, 4, 2, config, cut_short);
+    EXPECT_EQ(discriminator.n_expert_pairs(), demos.n_steps());
+    EXPECT_EQ(discriminator.n_expert_absorbing(), 0u);
+
+    // without `ended`, every demonstration is taken to end at a terminal state
+    EXPECT_EQ(GAILDiscriminator(demos, 4, 2, config).n_expert_absorbing(), 2u);
+
+    // a policy that ends its episodes
+    auto other = flipped(demos);
+    for (uint_t k = 0; k < 20; ++k)
+    {
+        other.add_absorbing();
+    }
+    EXPECT_EQ(other.n_absorbing(), 20u);
+    const auto before = discriminator.absorbing_logit();
+    for (uint_t k = 0; k < 40; ++k)
+    {
+        discriminator.update(other);
+    }
+    EXPECT_LT(discriminator.absorbing_logit(), before);
+    EXPECT_LT(discriminator.absorbing_logit(), -2.0);
+}
+
+TEST(TestGAILReward, AddsTheAbsorbingStateToTheStepThatEndsTheEpisode)
+{
+    torch::set_num_threads(1);
+    const auto demos = expert_demonstrations(1);
+    GAILDiscriminatorConfig config;
+    config.absorbing = true;
+    GAILDiscriminator discriminator(demos, 4, 2, config,
+                                    [](const auto &t) { return t.n_steps() < 200; });
+    auto other = flipped(demos);
+    other.add_absorbing();
+    discriminator.update(other);
+
+    for (const auto form : {GAILRewardForm::LOGIT, GAILRewardForm::SURVIVAL})
+    {
+        GAILReward reward(discriminator, form, 0.9);
+        EXPECT_DOUBLE_EQ(reward.gamma(), 0.9);
+        const auto r_abs = reward.absorbing_reward();
+        if (form == GAILRewardForm::LOGIT)
+        {
+            EXPECT_NEAR(r_abs, discriminator.absorbing_logit(), 1e-12);
+        }
+        else
+        {
+            EXPECT_NEAR(r_abs, std::log1p(std::exp(discriminator.absorbing_logit())), 1e-9);
+        }
+
+        // always pushing the same way drops the pole within the 200 steps
+        LearnedReward<CartPole, GAILReward> env(made(), reward);
+        auto time_step = env.reset();
+        uint_t steps = 0;
+        while (!time_step.done())
+        {
+            const auto state = time_step.observation();
+            time_step = env.step(1);
+            ++steps;
+            const auto own = form == GAILRewardForm::LOGIT ? discriminator.logit(state, 1)
+                                                           : discriminator.reward(state, 1);
+            const auto expected = time_step.done() ? own + 0.9 / 0.1 * r_abs : own;
+            EXPECT_NEAR(time_step.reward(), expected, 1e-9);
+        }
+        EXPECT_LT(steps, 200u);
+        EXPECT_EQ(reward.pairs().size(), steps + 1);
+        EXPECT_EQ(reward.pairs().n_absorbing(), 1u);
+        EXPECT_TRUE(reward.pairs().absorbing.back());
+    }
+}
+
+TEST(TestGAILReward, NoAbsorbingStateUnlessTheDiscriminatorLearnsIt)
+{
+    torch::set_num_threads(1);
+    const auto demos = expert_demonstrations(1);
+    GAILDiscriminator discriminator(demos, 4, 2);
+    EXPECT_THROW(discriminator.absorbing_logit(), std::logic_error);
+    StateActionPairs pairs = flipped(demos);
+    pairs.add_absorbing();
+    EXPECT_THROW(discriminator.update(pairs), std::invalid_argument);
+    EXPECT_THROW(GAILReward(discriminator, GAILRewardForm::LOGIT, 1.0), std::invalid_argument);
+
+    // a step that ends the episode is rewarded as any other, and nothing more is recorded
+    GAILReward reward(discriminator, GAILRewardForm::LOGIT);
+    const auto &s = demos[0].states[0];
+    EXPECT_NEAR(reward(s, 1, s, true), discriminator.logit(s, 1), 1e-12);
+    EXPECT_EQ(reward.pairs().n_absorbing(), 0u);
+    EXPECT_EQ(reward.pairs().size(), 1u);
+}

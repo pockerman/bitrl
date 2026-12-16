@@ -11,6 +11,8 @@
 #include <torch/torch.h>
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
 #include <memory>
 #include <numeric>
 #include <random>
@@ -25,12 +27,17 @@ namespace rl::irl
 {
 
 ///
-/// \brief The state-action pairs of a policy, as GAILReward records them
+/// \brief The state-action pairs of a policy, as GAILReward records them, and the visits to the
+/// absorbing state, which follow every step that ended an episode at a terminal state
 ///
 struct StateActionPairs
 {
     std::vector<std::vector<real_t>> states;
     std::vector<uint_t> actions;
+
+    /// Whether each entry is a visit to the absorbing state rather than a pair; the state of such
+    /// an entry is empty and its action 0
+    std::vector<bool> absorbing;
 
     uint_t size() const noexcept { return actions.size(); }
     bool empty() const noexcept { return actions.empty(); }
@@ -38,11 +45,25 @@ struct StateActionPairs
     {
         states.clear();
         actions.clear();
+        absorbing.clear();
     }
     void add(const std::vector<real_t> &state, uint_t action)
     {
         states.push_back(state);
         actions.push_back(action);
+        absorbing.push_back(false);
+    }
+    void add_absorbing()
+    {
+        states.emplace_back();
+        actions.push_back(0);
+        absorbing.push_back(true);
+    }
+
+    /// The visits to the absorbing state
+    uint_t n_absorbing() const noexcept
+    {
+        return static_cast<uint_t>(std::count(absorbing.begin(), absorbing.end(), true));
     }
 };
 
@@ -64,6 +85,10 @@ struct GAILDiscriminatorConfig
 
     /// The seed of the initial weights and of the batches
     uint_t seed{0};
+
+    /// Whether the discriminator also learns the reward of the absorbing state, the state an
+    /// episode stays in forever once it ends at a terminal state (Kostrikov et al., 2019)
+    bool absorbing{false};
 };
 
 ///
@@ -101,6 +126,16 @@ struct DiscriminatorStats
 /// The input of the network is the state and a one-hot code of the action; the states are
 /// standardised with the mean and the standard deviation of the expert's.
 ///
+/// An episode that ends at a terminal state is worth 0 from then on, which is not neutral: with a
+/// reward that is always positive, ending the episode loses reward, and with one that can be
+/// negative, such as the logit of \f$D\f$, it can save reward, so the policy learns to end its
+/// episodes whatever the expert did. With `absorbing` set, the discriminator follows Kostrikov et
+/// al. (2019): after a step that ended an episode at a terminal state the episode enters an
+/// absorbing state and stays there, and the network, with one more input that is 1 only there,
+/// learns how much that state looks like the expert's. An expert whose demonstrations are only cut
+/// short never enters it, so the reward of the absorbing state, and of ending an episode, becomes
+/// low. GAILReward adds its discounted value to the reward of the step that ends the episode.
+///
 class GAILDiscriminator
 {
   public:
@@ -109,11 +144,15 @@ class GAILDiscriminator
 
     ///
     /// \brief A discriminator of the pairs of `expert`, states of `n_inputs` components and
-    /// `n_actions` actions. Throws std::invalid_argument for no pairs, a state of the wrong size,
-    /// an action out of range, or settings without steps or a batch.
+    /// `n_actions` actions. With `absorbing` set, `ended` tells whether the last step of a
+    /// demonstration ended it at a terminal state, rather than cutting it short, and so whether the
+    /// expert entered the absorbing state; without it, every demonstration is taken to end at one.
+    /// Throws std::invalid_argument for no pairs, a state of the wrong size, an action out of
+    /// range, or settings without steps or a batch.
     ///
     GAILDiscriminator(const Demonstrations<state_type, action_type> &expert, uint_t n_inputs,
-                      uint_t n_actions, GAILDiscriminatorConfig config = {});
+                      uint_t n_actions, GAILDiscriminatorConfig config = {},
+                      std::function<bool(const Trajectory<state_type, action_type> &)> ended = {});
 
     ///
     /// \brief Train on the expert's pairs against `policy`'s, and return how well it told them
@@ -137,12 +176,25 @@ class GAILDiscriminator
     ///
     real_t logit(const state_type &state, action_type action) const;
 
-    uint_t n_expert_pairs() const noexcept { return expert_actions_.size(0); }
+    ///
+    /// \brief The logit of \f$D\f$ in the absorbing state. Throws std::logic_error unless the
+    /// settings have `absorbing`.
+    ///
+    real_t absorbing_logit() const;
+
+    /// The pairs of the expert, without its visits to the absorbing state
+    uint_t n_expert_pairs() const noexcept { return n_expert_pairs_; }
+
+    /// The demonstrations that entered the absorbing state
+    uint_t n_expert_absorbing() const noexcept { return expert_actions_.size(0) - n_expert_pairs_; }
+
     const GAILDiscriminatorConfig &config() const noexcept { return config_; }
 
   private:
     torch_tensor_t inputs_(const std::vector<state_type> &states,
-                           const std::vector<action_type> &actions) const;
+                           const std::vector<action_type> &actions,
+                           const std::vector<bool> &absorbing = {}) const;
+    uint_t width_() const noexcept { return n_inputs_ + n_actions_ + (config_.absorbing ? 1 : 0); }
     torch_tensor_t logits_(const torch_tensor_t &inputs) const
     {
         return network_->forward(inputs).squeeze(1);
@@ -158,12 +210,14 @@ class GAILDiscriminator
     torch_tensor_t scale_;
     torch_tensor_t expert_inputs_;
     torch_tensor_t expert_actions_;
+    uint_t n_expert_pairs_{0};
     std::mt19937_64 rng_;
 };
 
-inline GAILDiscriminator::GAILDiscriminator(const Demonstrations<state_type, action_type> &expert,
-                                            uint_t n_inputs, uint_t n_actions,
-                                            GAILDiscriminatorConfig config)
+inline GAILDiscriminator::GAILDiscriminator(
+    const Demonstrations<state_type, action_type> &expert, uint_t n_inputs, uint_t n_actions,
+    GAILDiscriminatorConfig config,
+    std::function<bool(const Trajectory<state_type, action_type> &)> ended)
     : n_inputs_(n_inputs), n_actions_(n_actions), config_(std::move(config)), rng_(config_.seed)
 {
     if (n_inputs_ == 0 || n_actions_ < 2)
@@ -190,10 +244,11 @@ inline GAILDiscriminator::GAILDiscriminator(const Demonstrations<state_type, act
     {
         throw std::invalid_argument("GAILDiscriminator: no pairs of the expert");
     }
+    n_expert_pairs_ = actions.size();
 
     // standardise the states with the expert's; the inputs of the actions are left as they are
-    mean_ = torch::zeros({static_cast<int64_t>(n_inputs_ + n_actions_)});
-    scale_ = torch::ones({static_cast<int64_t>(n_inputs_ + n_actions_)});
+    mean_ = torch::zeros({static_cast<int64_t>(width_())});
+    scale_ = torch::ones({static_cast<int64_t>(width_())});
     const auto raw = inputs_(states, actions);
     const auto n = static_cast<int64_t>(n_inputs_);
     const auto state_part = raw.slice(1, 0, n);
@@ -201,12 +256,27 @@ inline GAILDiscriminator::GAILDiscriminator(const Demonstrations<state_type, act
     auto spread = state_part.std(0, /*unbiased=*/false);
     spread = torch::where(spread > 1.0e-6, spread, torch::ones_like(spread));
     scale_.slice(0, 0, n).copy_(spread);
-    expert_inputs_ = inputs_(states, actions);
+
+    // the expert's visits to the absorbing state, one after every demonstration that ended
+    std::vector<bool> absorbing(states.size(), false);
+    if (config_.absorbing)
+    {
+        for (const auto &t : expert)
+        {
+            if (t.n_steps() > 0 && (!ended || ended(t)))
+            {
+                states.emplace_back();
+                actions.push_back(0);
+                absorbing.push_back(true);
+            }
+        }
+    }
+    expert_inputs_ = inputs_(states, actions, absorbing);
     expert_actions_ = torch::tensor(std::vector<int64_t>(actions.begin(), actions.end()));
 
     torch::manual_seed(config_.seed);
     network_ = torch::nn::Sequential();
-    auto width = static_cast<int64_t>(n_inputs_ + n_actions_);
+    auto width = static_cast<int64_t>(width_());
     for (const auto h : config_.hidden)
     {
         network_->push_back(torch::nn::Linear(width, static_cast<int64_t>(h)));
@@ -219,12 +289,24 @@ inline GAILDiscriminator::GAILDiscriminator(const Demonstrations<state_type, act
 }
 
 inline torch_tensor_t GAILDiscriminator::inputs_(const std::vector<state_type> &states,
-                                                 const std::vector<action_type> &actions) const
+                                                 const std::vector<action_type> &actions,
+                                                 const std::vector<bool> &absorbing) const
 {
-    const auto width = n_inputs_ + n_actions_;
+    const auto width = width_();
     std::vector<float> values(states.size() * width, 0.0f);
+    std::vector<int64_t> absorbing_rows;
     for (std::size_t i = 0; i < states.size(); ++i)
     {
+        if (i < absorbing.size() && absorbing[i])
+        {
+            if (!config_.absorbing)
+            {
+                throw std::invalid_argument(
+                    "GAILDiscriminator: a visit to the absorbing state, without absorbing");
+            }
+            absorbing_rows.push_back(static_cast<int64_t>(i));
+            continue;
+        }
         if (states[i].size() != n_inputs_)
         {
             throw std::invalid_argument("GAILDiscriminator: a state of " +
@@ -242,7 +324,14 @@ inline torch_tensor_t GAILDiscriminator::inputs_(const std::vector<state_type> &
     const auto rows = static_cast<int64_t>(states.size());
     const auto x =
         torch::from_blob(values.data(), {rows, static_cast<int64_t>(width)}, torch::kFloat).clone();
-    return (x - mean_) / scale_;
+    auto inputs = (x - mean_) / scale_;
+    // the absorbing state: no state, no action, and the last input 1
+    for (const auto row : absorbing_rows)
+    {
+        inputs[row].zero_();
+        inputs[row][static_cast<int64_t>(width) - 1] = 1.0f;
+    }
+    return inputs;
 }
 
 inline DiscriminatorStats GAILDiscriminator::update(const StateActionPairs &policy)
@@ -251,7 +340,7 @@ inline DiscriminatorStats GAILDiscriminator::update(const StateActionPairs &poli
     {
         throw std::invalid_argument("GAILDiscriminator: no pairs of the policy");
     }
-    const auto policy_inputs = inputs_(policy.states, policy.actions);
+    const auto policy_inputs = inputs_(policy.states, policy.actions, policy.absorbing);
     const auto n_expert = expert_inputs_.size(0);
     const auto n_policy = policy_inputs.size(0);
     const auto batch = static_cast<int64_t>(config_.batch_size);
@@ -311,6 +400,16 @@ inline real_t GAILDiscriminator::logit(const state_type &state, action_type acti
     return logit_(state, action).item<real_t>();
 }
 
+inline real_t GAILDiscriminator::absorbing_logit() const
+{
+    if (!config_.absorbing)
+    {
+        throw std::logic_error("GAILDiscriminator: no absorbing state without absorbing");
+    }
+    torch::NoGradGuard no_grad;
+    return logits_(inputs_({state_type{}}, {0}, {true}))[0].item<real_t>();
+}
+
 inline real_t GAILDiscriminator::reward(const state_type &state, action_type action) const
 {
     // -log(1 - sigmoid(x)) = softplus(x), without the loss of precision near D = 1
@@ -336,6 +435,11 @@ enum class GAILRewardForm
 /// discriminator for the state and the action of every step, which it also records, so that the
 /// pairs the policy visited while it trained can train the discriminator next.
 ///
+/// If the discriminator learns the absorbing state, a step that ends the episode at a terminal
+/// state is also followed by a visit to it, which the reward records too, and its reward includes
+/// the rest of the episode, spent in the absorbing state:
+/// \f$\gamma\, r_{abs} / (1 - \gamma)\f$, with \f$\gamma\f$ the discount of the policy.
+///
 /// Copies share the discriminator and the record, so the wrapper can hold a copy:
 ///
 /// @code{.cpp}
@@ -349,21 +453,57 @@ enum class GAILRewardForm
 class GAILReward
 {
   public:
+    ///
+    /// \brief The reward of `discriminator` in the given form; `gamma` is the discount of the
+    /// policy, used only for the absorbing state. Throws std::invalid_argument for a `gamma`
+    /// outside [0, 1).
+    ///
     explicit GAILReward(const GAILDiscriminator &discriminator,
-                        GAILRewardForm form = GAILRewardForm::SURVIVAL)
-        : discriminator_(&discriminator), form_(form), pairs_(std::make_shared<StateActionPairs>())
+                        GAILRewardForm form = GAILRewardForm::SURVIVAL, real_t gamma = 0.99)
+        : discriminator_(&discriminator), form_(form), gamma_(gamma),
+          pairs_(std::make_shared<StateActionPairs>())
     {
+        if (!(gamma_ >= 0.0 && gamma_ < 1.0))
+        {
+            throw std::invalid_argument("GAILReward: gamma must be in [0, 1)");
+        }
     }
 
     real_t operator()(const std::vector<real_t> &state, uint_t action,
-                      const std::vector<real_t> & /*next*/) const
+                      const std::vector<real_t> &next) const
+    {
+        return (*this)(state, action, next, false);
+    }
+
+    real_t operator()(const std::vector<real_t> &state, uint_t action,
+                      const std::vector<real_t> & /*next*/, bool terminal) const
     {
         pairs_->add(state, action);
-        return form_ == GAILRewardForm::SURVIVAL ? discriminator_->reward(state, action)
-                                                 : discriminator_->logit(state, action);
+        auto r = form_ == GAILRewardForm::SURVIVAL ? discriminator_->reward(state, action)
+                                                   : discriminator_->logit(state, action);
+        if (terminal && discriminator_->config().absorbing)
+        {
+            pairs_->add_absorbing();
+            r += gamma_ / (1.0 - gamma_) * absorbing_reward();
+        }
+        return r;
+    }
+
+    ///
+    /// \brief The reward of a step in the absorbing state, in the form of this reward. Throws
+    /// std::logic_error unless the discriminator learns the absorbing state.
+    ///
+    real_t absorbing_reward() const
+    {
+        const auto x = discriminator_->absorbing_logit();
+        // softplus, as GAILDiscriminator::reward
+        return form_ == GAILRewardForm::SURVIVAL
+                   ? (x > 0.0 ? x + std::log1p(std::exp(-x)) : std::log1p(std::exp(x)))
+                   : x;
     }
 
     GAILRewardForm form() const noexcept { return form_; }
+    real_t gamma() const noexcept { return gamma_; }
 
     ///
     /// \brief The pairs rewarded since the last clear()
@@ -374,6 +514,7 @@ class GAILReward
   private:
     const GAILDiscriminator *discriminator_;
     GAILRewardForm form_;
+    real_t gamma_;
     std::shared_ptr<StateActionPairs> pairs_;
 };
 
