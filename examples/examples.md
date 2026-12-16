@@ -136,7 +136,8 @@ model and in Project Chrono.
 Rewards recovered from the demonstrations of an expert, and the policies trained on them: a grid
 of terrain with known dynamics and a reward made of the features of its cells, demonstrations
 recorded from any policy and saved as CSV, and an environment with its reward replaced by a
-learned one; behaviour cloning, with a table and with a network, and DAgger; apprenticeship
+learned one; behaviour cloning, with a table and with a network, and DAgger; linear programming
+IRL, the reward under which the expert's whole policy wins by the widest margin; apprenticeship
 learning, which matches the expert's feature expectations; maximum-entropy IRL, which recovers
 the expert's reward and takes it to a new grid, with a linear reward and with a network; GAIL,
 which imitates without the dynamics, by a game between a discriminator and PPO; and AIRL, which
@@ -144,6 +145,7 @@ recovers a robot's reward from a scripted controller for a new policy to train o
 
 - \ref bitrl_example_expert_demonstrations
 - \ref bitrl_example_behaviour_cloning
+- \ref bitrl_example_linear_programming_irl
 - \ref bitrl_example_apprenticeship_learning
 - \ref bitrl_example_max_entropy_irl
 - \ref bitrl_example_deep_max_entropy_irl
