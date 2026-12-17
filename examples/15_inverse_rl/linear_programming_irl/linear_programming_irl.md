@@ -89,7 +89,7 @@ digits.
 ## Running the example
 
 @code{.sh}
-./linear_programming_irl [--bisections 12]
+./linear_programming_irl [--bisections 12] [--quick 0]
 python examples/tools/feature_grid_gif.py feature_grid_new_grid.txt \
     --demonstrations expert_new_grid.csv --title "the true reward" \
     --demonstrations lp_new_grid.csv --title "linear programming, features" \
@@ -97,7 +97,8 @@ python examples/tools/feature_grid_gif.py feature_grid_new_grid.txt \
 @endcode
 
 It takes about 40 seconds, some 25 programs with a reward a cell; `--bisections` sets how finely it
-looks for the penalty at which the reward is zero.
+looks for the penalty at which the reward is zero. `--quick 1` skips the penalty, parts 2 and 3,
+and solves only two programs, as the smoke test does.
 
 ## Output
 
