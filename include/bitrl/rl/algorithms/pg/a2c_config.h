@@ -92,9 +92,9 @@ struct A2CConfig
     bool normalize_advantages{true};
 
     ///
+    /// \brief The device the networks and tensors live on
     ///
-    ///
-    DeviceType device_type{DeviceType::CPU};
+    torch::Device device{torch::kCPU};
 
     ///
     ///

@@ -191,8 +191,7 @@ int main()
 
                 // randomize the flattened observation
                 obs = bitrl::maths::add(obs, rand_vec);
-                auto torch_state =
-                    bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, bitrl::DeviceType::CPU);
+                auto torch_state = bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, torch::kCPU);
 
                 // get the qvals
                 auto qvals = qnet(torch_state);
@@ -207,8 +206,7 @@ int main()
                 // randomize the flattened observation
                 obs = bitrl::maths::add(obs, rand_vec);
 
-                torch_state =
-                    bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, bitrl::DeviceType::CPU);
+                torch_state = bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, torch::kCPU);
 
                 // tell the model that we don't use grad here
                 qnet->eval();
@@ -299,8 +297,7 @@ int main()
                         won += time_step.reward() > 0.0 ? 1 : 0;
                         break;
                     }
-                    auto state =
-                        bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, bitrl::DeviceType::CPU);
+                    auto state = bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, torch::kCPU);
                     action = static_cast<int>(torch::argmax(qnet(state)).item<int64_t>());
                     time_step = env.step(static_cast<uint_t>(action));
                 }

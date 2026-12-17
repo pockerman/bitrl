@@ -93,16 +93,6 @@ template <real_t s, real_t e> struct RealRange
     static constexpr real_t size = e - s;
 };
 
-///
-/// \brief The device a tensor lives on
-///
-enum class DeviceType
-{
-    INVALID_TYPE = 0,
-    CPU = 1,
-    GPU = 2
-};
-
 #ifdef USE_PYTORCH
 ///
 /// \brief placeholder for torch

@@ -181,18 +181,17 @@ PPOSolver<EnvType, PolicyType, CriticType>::train_with_batch_(experience_buffer_
     // compute the discounted rewards for this batch
     auto discounted_returns =
         calculate_step_discounted_return(rewards_batch, static_cast<float_t>(this->config_.gamma));
-    auto torch_states_batch = TorchAdaptor::stack(states_f, this->config_.device_type, true);
-    auto torch_actions_batch = TorchAdaptor::stack(actions_f, this->config_.device_type, true);
+    auto torch_states_batch = TorchAdaptor::stack(states_f, this->config_.device, true);
+    auto torch_actions_batch = TorchAdaptor::stack(actions_f, this->config_.device, true);
     auto torch_rewards_batch =
-        TorchAdaptor::to_torch(discounted_returns, this->config_.device_type, false).detach();
+        TorchAdaptor::to_torch(discounted_returns, this->config_.device, false).detach();
     // one value per step: the critic and the policy give tensors of one
     // element, which stack into a column, and a column minus a row would
     // broadcast into a matrix
     torch_rewards_batch = torch_rewards_batch.view({-1});
-    auto torch_values_batch =
-        TorchAdaptor::stack(values_batch, this->config_.device_type).view({-1});
+    auto torch_values_batch = TorchAdaptor::stack(values_batch, this->config_.device).view({-1});
     auto old_torch_logprobs_batch =
-        TorchAdaptor::stack(logprobs_batch, this->config_.device_type).view({-1}).detach();
+        TorchAdaptor::stack(logprobs_batch, this->config_.device).view({-1}).detach();
 
     // form the advantage: how much better the return was than the critic said
     auto advantages = (torch_rewards_batch - torch_values_batch).detach();

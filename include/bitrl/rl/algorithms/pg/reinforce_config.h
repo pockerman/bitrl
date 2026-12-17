@@ -48,9 +48,9 @@ struct ReinforceConfig
     BaselineEnumType baseline_type{BaselineEnumType::NONE};
 
     ///
-    /// \brief The device type that PyTorch calculations take place
+    /// \brief The device the networks and tensors live on
     ///
-    DeviceType device_type;
+    torch::Device device{torch::kCPU};
 
     ///
     /// \brief The number of episodes

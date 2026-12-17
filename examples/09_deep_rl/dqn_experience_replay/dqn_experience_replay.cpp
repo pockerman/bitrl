@@ -235,7 +235,7 @@ int main()
                 // some noise
                 obs1 = maths::add(obs1, rand_vec);
                 auto torch_state_1 =
-                    bitrl::utils::pytorch::TorchAdaptor::to_torch(obs1, DeviceType::CPU);
+                    bitrl::utils::pytorch::TorchAdaptor::to_torch(obs1, torch::kCPU);
 
                 // get the qvals
                 auto qvals = qnet(torch_state_1);
@@ -255,7 +255,7 @@ int main()
                 obs2 = maths::add(obs2, rand_vec);
 
                 auto torch_state_2 =
-                    bitrl::utils::pytorch::TorchAdaptor::to_torch(obs2, DeviceType::CPU);
+                    bitrl::utils::pytorch::TorchAdaptor::to_torch(obs2, torch::kCPU);
 
                 experience_tuple_type exp = {obs1, action_idx, reward, obs2, step_finished};
 
@@ -280,26 +280,26 @@ int main()
                     auto reward_batch = get<float_t, 2>(batch_sample);
                     auto done_batch = get<uint_t, 4>(batch_sample);
 
-                    auto state_1_batch_t = bitrl::utils::pytorch::TorchAdaptor::stack(
-                        state_1_batch, bitrl::DeviceType::CPU);
+                    auto state_1_batch_t =
+                        bitrl::utils::pytorch::TorchAdaptor::stack(state_1_batch, torch::kCPU);
                     auto q1 = qnet(state_1_batch_t);
 
                     // tell the model that we don't use grad here
                     qnet->eval();
 
-                    auto state_2_batch_t = bitrl::utils::pytorch::TorchAdaptor::stack(
-                        state_2_batch, bitrl::DeviceType::CPU);
+                    auto state_2_batch_t =
+                        bitrl::utils::pytorch::TorchAdaptor::stack(state_2_batch, torch::kCPU);
                     auto q2 = qnet(state_2_batch_t);
 
                     // we are training again
                     qnet->train();
 
-                    auto reward_batch_t = bitrl::utils::pytorch::TorchAdaptor::to_torch(
-                        reward_batch, bitrl::DeviceType::CPU);
-                    auto done_batch_t = bitrl::utils::pytorch::TorchAdaptor::to_torch(
-                        done_batch, bitrl::DeviceType::CPU);
-                    auto action_batch_t = bitrl::utils::pytorch::TorchAdaptor::to_torch(
-                        action_batch, bitrl::DeviceType::CPU);
+                    auto reward_batch_t =
+                        bitrl::utils::pytorch::TorchAdaptor::to_torch(reward_batch, torch::kCPU);
+                    auto done_batch_t =
+                        bitrl::utils::pytorch::TorchAdaptor::to_torch(done_batch, torch::kCPU);
+                    auto action_batch_t =
+                        bitrl::utils::pytorch::TorchAdaptor::to_torch(action_batch, torch::kCPU);
 
                     auto state_max = torch::max(q2, 1);
                     auto state_max_val = std::get<0>(state_max);
@@ -371,8 +371,7 @@ int main()
                         won += time_step.reward() > 0.0 ? 1 : 0;
                         break;
                     }
-                    auto state =
-                        bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, bitrl::DeviceType::CPU);
+                    auto state = bitrl::utils::pytorch::TorchAdaptor::to_torch(obs, torch::kCPU);
                     action = static_cast<int>(torch::argmax(qnet(state)).item<int64_t>());
                     time_step = env.step(static_cast<uint_t>(action));
                 }

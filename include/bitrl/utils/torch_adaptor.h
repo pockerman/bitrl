@@ -18,41 +18,41 @@ namespace pytorch
 {
 
 ///
-/// \brief The TorchStateAdaptor struct
+/// \brief Converts between C++ containers and tensors
+///
+/// The tensors it makes live on the device it is given, the CPU by default. to_vector() reads
+/// a tensor on any device.
 ///
 struct TorchAdaptor
 {
 
     typedef torch_tensor_t value_type;
 
-    static value_type to_torch(const std::vector<real_t> &data, DeviceType dtype = DeviceType::CPU,
+    static value_type to_torch(const std::vector<real_t> &data, torch::Device device = torch::kCPU,
                                bool requires_grad = false);
 
-    static value_type to_torch(const std::vector<uint_t> &data, DeviceType dtype = DeviceType::CPU,
+    static value_type to_torch(const std::vector<uint_t> &data, torch::Device device = torch::kCPU,
                                bool requires_grad = false);
 
-    static value_type to_torch(const std::vector<float_t> &data, DeviceType dtype = DeviceType::CPU,
+    static value_type to_torch(const std::vector<float_t> &data, torch::Device device = torch::kCPU,
                                bool requires_grad = false);
-    static value_type to_torch(const std::vector<int_t> &data, DeviceType dtype = DeviceType::CPU,
+    static value_type to_torch(const std::vector<int_t> &data, torch::Device device = torch::kCPU,
                                bool requires_grad = false);
-    static value_type to_torch(const std::vector<lint_t> &data, DeviceType dtype = DeviceType::CPU,
+    static value_type to_torch(const std::vector<lint_t> &data, torch::Device device = torch::kCPU,
                                bool requires_grad = false);
-    static value_type to_torch(const std::vector<bool> &data, DeviceType dtype = DeviceType::CPU,
+    static value_type to_torch(const std::vector<bool> &data, torch::Device device = torch::kCPU,
                                bool requires_grad = false);
 
     template <typename T>
-    static value_type stack(const std::vector<T> &values, DeviceType type = DeviceType::CPU,
+    static value_type stack(const std::vector<T> &values, torch::Device device = torch::kCPU,
                             bool requires_grad = false);
 
-    //	static value_type stack(const std::vector<value_type>& values,
-    //	                        DeviceType type=DeviceType::CPU)const;
-
-    static value_type cat(const std::vector<real_t> &values, DeviceType type = DeviceType::CPU,
+    static value_type cat(const std::vector<real_t> &values, torch::Device device = torch::kCPU,
                           bool requires_grad = false);
 
     template <typename T>
     static value_type stack_as_float(const std::vector<std::vector<T>> &values,
-                                     DeviceType type = DeviceType::CPU);
+                                     torch::Device device = torch::kCPU);
 
     template <typename T> static std::vector<T> to_vector(torch_tensor_t tensor);
 
@@ -64,7 +64,7 @@ struct TorchAdaptor
 
 template <typename T>
 TorchAdaptor::value_type TorchAdaptor::stack_as_float(const std::vector<std::vector<T>> &values,
-                                                      DeviceType dtype)
+                                                      torch::Device device)
 {
 
     std::vector<std::vector<float_t>> values_(values.size());
@@ -79,7 +79,7 @@ TorchAdaptor::value_type TorchAdaptor::stack_as_float(const std::vector<std::vec
         }
     }
 
-    return TorchAdaptor::stack(values_, dtype);
+    return TorchAdaptor::stack(values_, device);
 }
 
 } // namespace pytorch

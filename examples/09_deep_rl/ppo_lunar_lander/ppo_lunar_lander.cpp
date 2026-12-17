@@ -36,7 +36,6 @@ const std::string POLICY = "policy.csv";
 
 namespace F = torch::nn::functional;
 
-using bitrl::DeviceType;
 using bitrl::real_t;
 using bitrl::torch_tensor_t;
 using bitrl::uint_t;
@@ -254,7 +253,7 @@ int main(int argc, char **argv)
         ppo_config.clip_epsilon = 0.2;
         ppo_config.gamma = 0.99;
         ppo_config.n_episodes = N_EPISODES;
-        ppo_config.device_type = DeviceType::CPU;
+        ppo_config.device = torch::kCPU;
         // clip the norm of the actor's gradient, and the critic's with --clip-critic
         ppo_config.clip_policy_grad = true;
         ppo_config.max_grad_norm_policy = 0.5;

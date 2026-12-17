@@ -31,7 +31,6 @@ const std::string POLICY = "policy.csv";
 
 namespace F = torch::nn::functional;
 
-using bitrl::DeviceType;
 using bitrl::real_t;
 using bitrl::torch_tensor_t;
 using bitrl::uint_t;
@@ -174,7 +173,7 @@ int main()
         A2CConfig a2c_config;
         a2c_config.max_itrs_per_episode = 500;
         a2c_config.n_episodes = N_EPISODES;
-        a2c_config.device_type = DeviceType::CPU;
+        a2c_config.device = torch::kCPU;
 
         ActorNet policy;
         CriticNet critic;

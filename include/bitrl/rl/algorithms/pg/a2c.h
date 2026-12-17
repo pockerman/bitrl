@@ -302,12 +302,11 @@ A2CSolver<EnvType, PolicyType, CriticType>::train_with_batch_(experience_buffer_
     auto discounted_returns =
         bitrl::rl::algos::calculate_step_discounted_return(rewards_batch, config_.gamma);
 
-    auto torch_rewards_batch =
-        TorchAdaptor::to_torch(discounted_returns, config_.device_type, false);
+    auto torch_rewards_batch = TorchAdaptor::to_torch(discounted_returns, config_.device, false);
 
-    auto torch_values_batch = TorchAdaptor::stack(values_batch, config_.device_type);
+    auto torch_values_batch = TorchAdaptor::stack(values_batch, config_.device);
 
-    auto torch_logprobs_batch = TorchAdaptor::stack(logprobs_batch, config_.device_type);
+    auto torch_logprobs_batch = TorchAdaptor::stack(logprobs_batch, config_.device);
 
     // form the advantage
     auto advantage = torch_rewards_batch - torch_values_batch;

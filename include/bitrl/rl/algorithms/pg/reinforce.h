@@ -298,8 +298,7 @@ ReinforceSolver<EnvType, PolicyType>::train_batch_(experience_buffer_type &buffe
 
     std::vector<torch_tensor_t> loss_vals = compute_loss_item(discounted_returns, log_probs_batch);
 
-    auto loss =
-        bitrl::utils::pytorch::TorchAdaptor::stack(loss_vals, config_.device_type, true).sum();
+    auto loss = bitrl::utils::pytorch::TorchAdaptor::stack(loss_vals, config_.device, true).sum();
     policy_optimizer_->zero_grad();
     loss.backward();
     policy_optimizer_->step();
@@ -339,8 +338,6 @@ ReinforceSolver<EnvType, PolicyType>::train_sequential_(experience_buffer_type &
     }
 
     std::vector<torch_tensor_t> loss_vals = compute_loss_item(discounted_returns, log_probs_batch);
-
-    // auto device =  config_.device_type != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
 
     auto total_episode_loss = 0.0;
     for (uint_t l = 0; l < loss_vals.size(); ++l)
@@ -414,8 +411,7 @@ ReinforceSolver<EnvType, PolicyType>::train_with_baseline_(experience_buffer_typ
     auto log_probs_batch = monitor_.template get<torch_tensor_t, 4>(batch);
     std::vector<torch_tensor_t> loss_vals = compute_loss_item(discounted_returns, log_probs_batch);
 
-    auto loss =
-        bitrl::utils::pytorch::TorchAdaptor::stack(loss_vals, config_.device_type, true).sum();
+    auto loss = bitrl::utils::pytorch::TorchAdaptor::stack(loss_vals, config_.device, true).sum();
     policy_optimizer_->zero_grad();
     loss.backward();
     policy_optimizer_->step();
