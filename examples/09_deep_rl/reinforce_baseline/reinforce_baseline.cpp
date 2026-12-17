@@ -36,7 +36,6 @@ const std::string POLICY = "policy.csv";
 
 namespace F = torch::nn::functional;
 
-using bitrl::DeviceType;
 using bitrl::float_t;
 using bitrl::int_t;
 using bitrl::real_t;
@@ -158,7 +157,7 @@ int main()
         opts.normalize_rewards = false;
         opts.max_itrs_per_episode = 200; // the max we can get according to docs
         opts.n_episodes = N_EPISODES;
-        opts.device_type = DeviceType::CPU;
+        opts.device = torch::kCPU;
         opts.baseline_type = BaselineEnumType::STANDARDIZE;
 
         std::map<std::string, std::any> opt_options;

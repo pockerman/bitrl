@@ -3,6 +3,7 @@
 #ifdef USE_PYTORCH
 
 #include "bitrl/utils/torch_adaptor.h"
+#include <cstdint>
 #include <torch/torch.h>
 #include <vector>
 
@@ -13,194 +14,121 @@ namespace utils
 namespace pytorch
 {
 
-TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<bool> &data, DeviceType dtype,
-                                                bool requires_grad)
+namespace
 {
 
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    auto options =
-        torch::TensorOptions().dtype(torch::kBool).device(device_).requires_grad(requires_grad);
+// torch::from_blob wraps host memory, so the tensor is made on the CPU, copied (the vector may go
+// away first) and moved to the device in one step. requires_grad is set last so that the result
+// is a leaf
+template <typename T>
+torch::Tensor from_host(const std::vector<T> &data, torch::ScalarType type, torch::Device device,
+                        bool requires_grad)
+{
+    const auto cpu = torch::from_blob(const_cast<T *>(data.data()),
+                                      {static_cast<int64_t>(data.size())}, torch::dtype(type));
+    return cpu.to(device, /*non_blocking=*/false, /*copy=*/true).requires_grad_(requires_grad);
+}
 
-    torch::Tensor d = torch::zeros(static_cast<long int>(data.size()), options);
-
-    for (uint_t i = 0; i < data.size(); ++i)
+template <typename T>
+torch::Tensor stack_rows(const std::vector<std::vector<T>> &values, torch::Device device,
+                         bool requires_grad)
+{
+    std::vector<torch::Tensor> rows;
+    rows.reserve(values.size());
+    for (const auto &v : values)
     {
-        d[i] = data[i];
+        rows.push_back(TorchAdaptor::to_torch(v, torch::kCPU));
     }
-
-    return d;
+    return torch::stack(rows, 0).to(device).set_requires_grad(requires_grad);
 }
 
-TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<real_t> &data, DeviceType dtype,
-                                                bool requires_grad)
+} // namespace
+
+TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<bool> &data, torch::Device device,
+                                                bool /*requires_grad*/)
 {
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    auto options =
-        torch::TensorOptions().dtype(torch::kFloat64).device(device_).requires_grad(requires_grad);
-    torch::Tensor d = torch::from_blob(const_cast<real_t *>(data.data()),
-                                       {static_cast<long int>(data.size())}, options)
-                          .clone();
-    return d;
+    // std::vector<bool> has no data(); bool tensors cannot require gradients
+    std::vector<std::uint8_t> bytes(data.begin(), data.end());
+    return from_host(bytes, torch::kUInt8, device, false).to(torch::kBool);
 }
 
-TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<float_t> &data, DeviceType dtype,
-                                                bool requires_grad)
+TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<real_t> &data,
+                                                torch::Device device, bool requires_grad)
 {
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    auto options =
-        torch::TensorOptions().dtype(torch::kFloat).device(device_).requires_grad(requires_grad);
-    torch::Tensor d = torch::from_blob(const_cast<float_t *>(data.data()),
-                                       {static_cast<long int>(data.size())}, options)
-                          .clone();
-    return d;
+    return from_host(data, torch::kFloat64, device, requires_grad);
 }
 
-TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<int_t> &data, DeviceType dtype,
-                                                bool requires_grad)
+TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<float_t> &data,
+                                                torch::Device device, bool requires_grad)
 {
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    auto options =
-        torch::TensorOptions().dtype(torch::kInt).device(device_).requires_grad(requires_grad);
-    torch::Tensor d = torch::from_blob(const_cast<int_t *>(data.data()),
-                                       {static_cast<long int>(data.size())}, options)
-                          .clone();
-    return d;
+    return from_host(data, torch::kFloat, device, requires_grad);
 }
 
-TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<uint_t> &data, DeviceType dtype,
-                                                bool requires_grad)
+TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<int_t> &data,
+                                                torch::Device device, bool requires_grad)
 {
-
-    // cast the data to lint
-    std::vector<lint_t> values_(data.size());
-
-    // make the input values floats
-    for (uint_t i = 0; i < data.size(); ++i)
-    {
-        values_[i] = static_cast<lint_t>(data[i]);
-    }
-
-    return TorchAdaptor::to_torch(values_, dtype, requires_grad);
+    return from_host(data, torch::kInt, device, requires_grad);
 }
 
-TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<lint_t> &data, DeviceType dtype,
-                                                bool requires_grad)
+TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<uint_t> &data,
+                                                torch::Device device, bool requires_grad)
 {
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    auto options =
-        torch::TensorOptions().dtype(torch::kLong).device(device_).requires_grad(requires_grad);
-    torch::Tensor d = torch::from_blob(const_cast<lint_t *>(data.data()),
-                                       {static_cast<long int>(data.size())}, options)
-                          .clone();
-    return d;
+    const std::vector<lint_t> values(data.begin(), data.end());
+    return TorchAdaptor::to_torch(values, device, requires_grad);
+}
+
+TorchAdaptor::value_type TorchAdaptor::to_torch(const std::vector<lint_t> &data,
+                                                torch::Device device, bool requires_grad)
+{
+    return from_host(data, torch::kLong, device, requires_grad);
 }
 
 template <>
 TorchAdaptor::value_type TorchAdaptor::stack(const std::vector<TorchAdaptor::value_type> &values,
-                                             DeviceType dtype, bool requires_grad)
+                                             torch::Device device, bool requires_grad)
 {
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::stack(values, 0).to(device_).set_requires_grad(requires_grad);
+    return torch::stack(values, 0).to(device).set_requires_grad(requires_grad);
 }
 
 template <>
 TorchAdaptor::value_type TorchAdaptor::stack(const std::vector<std::vector<real_t>> &values,
-                                             DeviceType dtype, bool requires_grad)
+                                             torch::Device device, bool requires_grad)
 {
-
-    std::vector<TorchAdaptor::value_type> t_values;
-    t_values.reserve(values.size());
-
-    for (auto &v : values)
-    {
-        TorchAdaptor::value_type t = TorchAdaptor::to_torch(v, dtype);
-        t_values.push_back(t);
-    }
-
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::stack(t_values, 0).to(device_).set_requires_grad(requires_grad);
+    return stack_rows(values, device, requires_grad);
 }
 
 template <>
 TorchAdaptor::value_type TorchAdaptor::stack(const std::vector<std::vector<float_t>> &values,
-                                             DeviceType dtype, bool requires_grad)
+                                             torch::Device device, bool requires_grad)
 {
-
-    std::vector<TorchAdaptor::value_type> t_values;
-    t_values.reserve(values.size());
-
-    for (auto &v : values)
-    {
-        TorchAdaptor::value_type t = TorchAdaptor::to_torch(v, dtype);
-        t_values.push_back(t);
-    }
-
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::stack(t_values, 0).to(device_).set_requires_grad(requires_grad);
+    return stack_rows(values, device, requires_grad);
 }
 
 template <>
 TorchAdaptor::value_type TorchAdaptor::stack(const std::vector<std::vector<lint_t>> &values,
-                                             DeviceType dtype, bool requires_grad)
+                                             torch::Device device, bool requires_grad)
 {
-
-    std::vector<TorchAdaptor::value_type> t_values;
-    t_values.reserve(values.size());
-
-    for (auto &v : values)
-    {
-        TorchAdaptor::value_type t = TorchAdaptor::to_torch(v, dtype);
-        t_values.push_back(t);
-    }
-
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::stack(t_values, 0).to(device_).set_requires_grad(requires_grad);
+    return stack_rows(values, device, requires_grad);
 }
 
 template <>
 TorchAdaptor::value_type TorchAdaptor::stack(const std::vector<std::vector<int_t>> &values,
-                                             DeviceType dtype, bool requires_grad)
+                                             torch::Device device, bool requires_grad)
 {
-
-    std::vector<TorchAdaptor::value_type> t_values;
-    t_values.reserve(values.size());
-
-    for (auto &v : values)
-    {
-        TorchAdaptor::value_type t = TorchAdaptor::to_torch(v, dtype);
-        t_values.push_back(t);
-    }
-
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::stack(t_values, 0).to(device_).set_requires_grad(requires_grad);
+    return stack_rows(values, device, requires_grad);
 }
 
 template <>
 TorchAdaptor::value_type TorchAdaptor::stack(const std::vector<std::vector<bool>> &values,
-                                             DeviceType dtype, bool requires_grad)
+                                             torch::Device device, bool requires_grad)
 {
-
-    std::vector<TorchAdaptor::value_type> t_values;
-    t_values.reserve(values.size());
-
-    for (auto &v : values)
-    {
-        TorchAdaptor::value_type t = TorchAdaptor::to_torch(v, dtype);
-        t_values.push_back(t);
-    }
-
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::stack(t_values, 0).to(device_).set_requires_grad(requires_grad);
+    return stack_rows(values, device, requires_grad);
 }
 
-TorchAdaptor::value_type TorchAdaptor::cat(const std::vector<real_t> &values, DeviceType dtype,
+TorchAdaptor::value_type TorchAdaptor::cat(const std::vector<real_t> &values, torch::Device device,
                                            bool requires_grad)
 {
-
-    auto device_ = dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::cat(TorchAdaptor::to_torch(values, dtype, requires_grad), 0)
-        .to(device_)
-        .set_requires_grad(requires_grad);
+    return TorchAdaptor::to_torch(values, device, requires_grad);
 }
 
 torch_tensor_t TorchAdaptor::operator()(real_t value) const
@@ -223,27 +151,17 @@ torch_tensor_t TorchAdaptor::operator()(const std::vector<int> &data) const
     return torch::tensor(data);
 };
 
-/*
-TorchAdaptor::value_type
-TorchAdaptor::stack(const std::vector<value_type>& values, DeviceType dtype)const{
-
-        auto device_ =  dtype != DeviceType::CPU ? torch::kCUDA : torch::kCPU;
-    return torch::stack(values, 0).to(device_);
-}
-
-*/
-
 template <> std::vector<int> TorchAdaptor::to_vector(torch_tensor_t tensor)
 {
 
-    auto cont_t = tensor.contiguous();
+    auto cont_t = tensor.cpu().contiguous();
     return std::vector<int>(cont_t.data_ptr<int>(), cont_t.data_ptr<int>() + cont_t.numel());
 }
 
 template <> std::vector<uint_t> TorchAdaptor::to_vector(torch_tensor_t tensor)
 {
 
-    auto cont_t = tensor.contiguous();
+    auto cont_t = tensor.cpu().contiguous();
     return std::vector<uint_t>(cont_t.data_ptr<long int>(),
                                cont_t.data_ptr<long int>() + cont_t.numel());
 }
@@ -251,7 +169,7 @@ template <> std::vector<uint_t> TorchAdaptor::to_vector(torch_tensor_t tensor)
 template <> std::vector<lint_t> TorchAdaptor::to_vector(torch_tensor_t tensor)
 {
 
-    auto cont_t = tensor.contiguous();
+    auto cont_t = tensor.cpu().contiguous();
     return std::vector<lint_t>(cont_t.data_ptr<long int>(),
                                cont_t.data_ptr<long int>() + cont_t.numel());
 }
@@ -259,14 +177,14 @@ template <> std::vector<lint_t> TorchAdaptor::to_vector(torch_tensor_t tensor)
 template <> std::vector<float_t> TorchAdaptor::to_vector(torch_tensor_t tensor)
 {
 
-    auto cont_t = tensor.contiguous();
+    auto cont_t = tensor.cpu().contiguous();
     return std::vector<float>(cont_t.data_ptr<float>(), cont_t.data_ptr<float>() + cont_t.numel());
 }
 
 template <> std::vector<real_t> TorchAdaptor::to_vector(torch_tensor_t tensor)
 {
 
-    auto cont_t = tensor.contiguous();
+    auto cont_t = tensor.cpu().contiguous();
     return std::vector<real_t>(cont_t.data_ptr<double>(),
                                cont_t.data_ptr<double>() + cont_t.numel());
 }
