@@ -149,6 +149,30 @@ template <uint_t M, uint_t N, uint_t K> class MNKGame
     Cell cell(uint_t r, uint_t c) const { return cells_.at(r * N + c); }
 
     ///
+    /// \brief The size of encode()
+    ///
+    static constexpr uint_t encoded_size() noexcept { return 2 * M * N; }
+
+    ///
+    /// \brief The board seen from the player to move, for a network: two planes of M * N values, a
+    /// cell a value, the first 1 where the player to move has a stone and the second 1 where the
+    /// opponent has one
+    ///
+    std::vector<float> encode() const
+    {
+        std::vector<float> planes(2 * M * N, 0.0f);
+        const auto mine = player() == 0 ? Cell::FIRST : Cell::SECOND;
+        for (uint_t i = 0; i < M * N; ++i)
+        {
+            if (cells_[i] != Cell::EMPTY)
+            {
+                planes[(cells_[i] == mine ? 0 : M * N) + i] = 1.0f;
+            }
+        }
+        return planes;
+    }
+
+    ///
     /// \brief The board in base 3, one digit a cell: different for every position, since the
     /// player to move follows from the number of stones
     ///
