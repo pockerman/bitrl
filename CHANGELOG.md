@@ -1,5 +1,12 @@
 # Changelog
 
+## [15.1.0](https://github.com/pockerman/bitrl/compare/v15.0.0...v15.1.0) (2026-12-17)
+
+
+### Features
+
+* **games:** two-player games, tic-tac-toe and an exact minimax player ([f199a6b](https://github.com/pockerman/bitrl/commit/f199a6b302283fd3e33ee1343edc52c74d980b31))
+
 ## [15.0.0](https://github.com/pockerman/bitrl/compare/v14.0.0...v15.0.0) (2026-12-17)
 
 
