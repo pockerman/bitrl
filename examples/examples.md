@@ -157,3 +157,10 @@ train on, and a reward that still leads to the goal after a maze's wall has move
 - \ref bitrl_example_gail_cartpole
 - \ref bitrl_example_airl_warehouse
 - \ref bitrl_example_airl_transfer
+
+## Board games
+
+Two-player games, seen from the player to move: Connect2 and tic-tac-toe, as m,n,k-games, solved
+exactly by minimax, the perfect player that the search and AlphaZero examples are measured against.
+
+- \ref bitrl_example_minimax_games
