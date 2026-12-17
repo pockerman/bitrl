@@ -1,5 +1,12 @@
 # Changelog
 
+## [15.2.0](https://github.com/pockerman/bitrl/compare/v15.1.0...v15.2.0) (2026-12-17)
+
+
+### Features
+
+* **games:** Monte Carlo tree search with AlphaZero's PUCT rule ([878d260](https://github.com/pockerman/bitrl/commit/878d2602386fb4d386e3c7f79a84816d366ce668))
+
 ## [15.1.0](https://github.com/pockerman/bitrl/compare/v15.0.0...v15.1.0) (2026-12-17)
 
 
