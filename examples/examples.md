@@ -162,7 +162,9 @@ train on, and a reward that still leads to the goal after a maze's wall has move
 
 Two-player games, seen from the player to move: Connect2 and tic-tac-toe, as m,n,k-games, solved
 exactly by minimax, the perfect player that the search and AlphaZero examples are measured against;
-and Monte Carlo tree search with AlphaZero's PUCT rule, with random rollouts and with exact values.
+Monte Carlo tree search with AlphaZero's PUCT rule, with random rollouts and with exact values; and
+AlphaZero, which learns both games by playing itself.
 
 - \ref bitrl_example_minimax_games
 - \ref bitrl_example_mcts_tic_tac_toe
+- \ref bitrl_example_alphazero_games
