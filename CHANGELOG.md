@@ -1,5 +1,12 @@
 # Changelog
 
+## [15.2.1](https://github.com/pockerman/bitrl/compare/v15.2.0...v15.2.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **examples:** the linear programming IRL smoke test fits a Debug build's time limit ([18551dd](https://github.com/pockerman/bitrl/commit/18551dd84ec7bb1ebec5f9704db1baf10c96b62a))
+
 ## [15.2.0](https://github.com/pockerman/bitrl/compare/v15.1.0...v15.2.0) (2026-12-17)
 
 
