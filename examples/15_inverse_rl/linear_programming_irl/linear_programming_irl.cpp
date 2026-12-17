@@ -195,12 +195,18 @@ void record(Grid env, const DynVec<real_t> &rewards, const std::string &file)
 int main(int argc, char **argv)
 {
     uint_t bisections = 12;
+    // --quick 1 skips the penalty (2 and 3), which solves the program about fifteen times
+    bool quick = false;
     for (int i = 1; i + 1 < argc; i += 2)
     {
         const std::string option(argv[i]);
         if (option == "--bisections")
         {
             bisections = std::strtoul(argv[i + 1], nullptr, 10);
+        }
+        else if (option == "--quick")
+        {
+            quick = std::strtoul(argv[i + 1], nullptr, 10) != 0;
         }
     }
 
@@ -222,55 +228,68 @@ int main(int argc, char **argv)
     std::printf("   the true reward, for comparison\n");
     print_map(env, env.rewards());
 
-    std::printf("\n2. The L1 penalty\n");
-    std::printf("   %8s %10s %12s %14s %12s\n", "lambda", "nonzero", "margin", "explained", "EVD");
-    std::vector<real_t> lambdas = {0.0, 0.05, 0.2, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0};
-    for (const auto l1 : lambdas)
+    if (quick)
     {
-        const auto r = fit(env, expert, l1, seconds);
-        std::printf("   %8.2f %10lu %12.4f %10lu/%lu %12.4f\n", l1, nonzero(r.rewards),
-                    r.margin + 0.0, strictly_explained(env, expert, r.rewards), n_open,
-                    evd(env, r.rewards));
+        std::printf("\n   --quick: the penalty, 2 and 3, skipped\n");
     }
-
-    std::printf("\n   the reward at lambda = 1\n");
-    print_map(env, fit(env, expert, 1.0, seconds).rewards);
-
-    // the smallest penalty at which the reward is zero everywhere, by bisection
-    real_t low = 0.0;
-    real_t high = 1.0;
-    while (nonzero(fit(env, expert, high, seconds).rewards) > 0)
+    else
     {
-        low = high;
-        high *= 2.0;
-    }
-    for (uint_t k = 0; k < bisections; ++k)
-    {
-        const real_t mid = 0.5 * (low + high);
-        (nonzero(fit(env, expert, mid, seconds).rewards) > 0 ? low : high) = mid;
-    }
-    std::printf("\n   the reward is zero everywhere from lambda = %.4f (between %.4f and %.4f)\n",
-                high, low, high);
-    const real_t chosen = 0.9 * low;
-    const auto simple = fit(env, expert, chosen, seconds);
-    std::printf("   just below it, at lambda = %.4f: %lu nonzero rewards, margin %.4f, "
-                "%lu/%lu cells explained, EVD %.4f\n",
-                chosen, nonzero(simple.rewards), simple.margin,
-                strictly_explained(env, expert, simple.rewards), n_open, evd(env, simple.rewards));
-    print_map(env, simple.rewards);
+        std::printf("\n2. The L1 penalty\n");
+        std::printf("   %8s %10s %12s %14s %12s\n", "lambda", "nonzero", "margin", "explained",
+                    "EVD");
+        std::vector<real_t> lambdas = {0.0, 0.05, 0.2, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0};
+        for (const auto l1 : lambdas)
+        {
+            const auto r = fit(env, expert, l1, seconds);
+            std::printf("   %8.2f %10lu %12.4f %10lu/%lu %12.4f\n", l1, nonzero(r.rewards),
+                        r.margin + 0.0, strictly_explained(env, expert, r.rewards), n_open,
+                        evd(env, r.rewards));
+        }
 
-    std::printf("\n3. What the rewards explain, on the expert's grid\n");
-    std::printf("   %-28s %14s %12s\n", "", "explained", "EVD");
-    std::printf("   %-28s %10lu/%lu %12.4f\n", "the true reward",
-                strictly_explained(env, expert, env.rewards()), n_open, evd(env, env.rewards()));
-    std::printf("   %-28s %10lu/%lu %12.4f\n", "no penalty",
-                strictly_explained(env, expert, plain.rewards), n_open, evd(env, plain.rewards));
-    std::printf("   %-28s %10lu/%lu %12.4f\n", "just below the zero reward",
-                strictly_explained(env, expert, simple.rewards), n_open, evd(env, simple.rewards));
-    DynVec<real_t> goal_only = DynVec<real_t>::Zero(env.n_states());
-    goal_only[env.n_states() - 1] = 1.0;
-    std::printf("   %-28s %10lu/%lu %12.4f\n", "only the goal",
-                strictly_explained(env, expert, goal_only), n_open, evd(env, goal_only));
+        std::printf("\n   the reward at lambda = 1\n");
+        print_map(env, fit(env, expert, 1.0, seconds).rewards);
+
+        // the smallest penalty at which the reward is zero everywhere, by bisection
+        real_t low = 0.0;
+        real_t high = 1.0;
+        while (nonzero(fit(env, expert, high, seconds).rewards) > 0)
+        {
+            low = high;
+            high *= 2.0;
+        }
+        for (uint_t k = 0; k < bisections; ++k)
+        {
+            const real_t mid = 0.5 * (low + high);
+            (nonzero(fit(env, expert, mid, seconds).rewards) > 0 ? low : high) = mid;
+        }
+        std::printf(
+            "\n   the reward is zero everywhere from lambda = %.4f (between %.4f and %.4f)\n", high,
+            low, high);
+        const real_t chosen = 0.9 * low;
+        const auto simple = fit(env, expert, chosen, seconds);
+        std::printf("   just below it, at lambda = %.4f: %lu nonzero rewards, margin %.4f, "
+                    "%lu/%lu cells explained, EVD %.4f\n",
+                    chosen, nonzero(simple.rewards), simple.margin,
+                    strictly_explained(env, expert, simple.rewards), n_open,
+                    evd(env, simple.rewards));
+        print_map(env, simple.rewards);
+
+        std::printf("\n3. What the rewards explain, on the expert's grid\n");
+        std::printf("   %-28s %14s %12s\n", "", "explained", "EVD");
+        std::printf("   %-28s %10lu/%lu %12.4f\n", "the true reward",
+                    strictly_explained(env, expert, env.rewards()), n_open,
+                    evd(env, env.rewards()));
+        std::printf("   %-28s %10lu/%lu %12.4f\n", "no penalty",
+                    strictly_explained(env, expert, plain.rewards), n_open,
+                    evd(env, plain.rewards));
+        std::printf("   %-28s %10lu/%lu %12.4f\n", "just below the zero reward",
+                    strictly_explained(env, expert, simple.rewards), n_open,
+                    evd(env, simple.rewards));
+        DynVec<real_t> goal_only = DynVec<real_t>::Zero(env.n_states());
+        goal_only[env.n_states() - 1] = 1.0;
+        std::printf("   %-28s %10lu/%lu %12.4f\n", "only the goal",
+                    strictly_explained(env, expert, goal_only), n_open, evd(env, goal_only));
+    }
 
     std::printf("\n4. A reward made of the four features, |w| <= 1\n");
     LinearProgrammingIRLConfig config;
