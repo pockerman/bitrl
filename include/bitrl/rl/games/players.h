@@ -20,8 +20,12 @@ namespace rl::games
 /// \brief Something that chooses a legal move in a position of a game that is not over
 ///
 template <typename P, typename Game>
-concept game_player = envs::board_games::two_player_game<Game> && requires(P player, const Game &game) {
-    { player.select(game) } -> std::convertible_to<uint_t>;
+concept game_player = envs::board_games::two_player_game<Game> &&
+    requires(P player, const Game &game)
+{
+    {
+        player.select(game)
+        } -> std::convertible_to<uint_t>;
 };
 
 ///
@@ -81,7 +85,8 @@ template <envs::board_games::two_player_game Game> class MinimaxPlayer
 /// \brief Play a game from a position to its end, first and second taking turns with first to
 /// move. Returns the outcome for first: +1 if it won, -1 if it lost, 0 for a draw
 ///
-template <envs::board_games::two_player_game Game, game_player<Game> First, game_player<Game> Second>
+template <envs::board_games::two_player_game Game, game_player<Game> First,
+          game_player<Game> Second>
 real_t play_game(Game game, First &first, Second &second)
 {
     bool first_to_move = true;
@@ -116,7 +121,8 @@ inline std::ostream &operator<<(std::ostream &out, const MatchResult &result)
 /// \brief Play n_games games from a position, first always to move, and count them from first's
 /// side
 ///
-template <envs::board_games::two_player_game Game, game_player<Game> First, game_player<Game> Second>
+template <envs::board_games::two_player_game Game, game_player<Game> First,
+          game_player<Game> Second>
 MatchResult play_match(const Game &start, First &first, Second &second, uint_t n_games)
 {
     MatchResult result;
