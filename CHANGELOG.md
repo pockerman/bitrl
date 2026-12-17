@@ -1,5 +1,12 @@
 # Changelog
 
+## [15.3.0](https://github.com/pockerman/bitrl/compare/v15.2.1...v15.3.0) (2026-12-17)
+
+
+### Features
+
+* **games:** AlphaZero, with self-play on Connect2 and tic-tac-toe ([0e0aa86](https://github.com/pockerman/bitrl/commit/0e0aa8610cd0333a53502c0dbb367e42f6757f1a))
+
 ## [15.2.1](https://github.com/pockerman/bitrl/compare/v15.2.0...v15.2.1) (2026-12-17)
 
 
