@@ -1,5 +1,16 @@
 # Changelog
 
+## [15.0.0](https://github.com/pockerman/bitrl/compare/v14.0.0...v15.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* RLSerialTrainerConfig and MultiAgentTrainerConfig are now TrainerConfig, without a tolerance; RLSerialAgentTrainer::train() returns TrainingResult<EpisodeInfo> and has no episodes_total_rewards() or n_itrs_per_episode(); multi-agent learners' on_episode_begin and on_episode_end are now actions_before_episode_begins(env, episode) and actions_after_episode_ends(env, episode, result).
+
+### Refactoring
+
+* the two trainers share their settings, their result and their hooks ([53646a0](https://github.com/pockerman/bitrl/commit/53646a0b07c909d2fb0ee1fae400e6bc747c7725))
+
 ## [14.0.0](https://github.com/pockerman/bitrl/compare/v13.18.2...v14.0.0) (2026-12-16)
 
 
