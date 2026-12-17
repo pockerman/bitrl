@@ -1,5 +1,5 @@
-// Two small board games solved exactly by minimax: the yardstick the AlphaZero examples are measured
-// against.
+// Two small board games solved exactly by minimax: the yardstick the AlphaZero examples are
+// measured against.
 //
 // 1. Connect2: the value of each first move. The first player wins by starting in the middle.
 // 2. Tic-tac-toe: the number of positions, the value of every first move, and the value of each
@@ -30,10 +30,7 @@ using bitrl::rl::games::MinimaxPlayer;
 using bitrl::rl::games::play_match;
 using bitrl::rl::games::RandomPlayer;
 
-const char *verdict(real_t value)
-{
-    return value > 0.0 ? "win" : value < 0.0 ? "loss" : "draw";
-}
+const char *verdict(real_t value) { return value > 0.0 ? "win" : value < 0.0 ? "loss" : "draw"; }
 
 // the value of every legal move, for the player who makes it, on the board's own layout
 template <typename Game> void print_move_values(Minimax<Game> &minimax, const Game &game)
@@ -61,8 +58,9 @@ template <typename Game> void print_move_values(Minimax<Game> &minimax, const Ga
 void print_match(const char *first, const char *second, const MatchResult &result)
 {
     const real_t n = static_cast<real_t>(result.n_games());
-    std::printf("  %-8s first, %-8s second: first won %5.1f%%, drew %5.1f%%, lost %5.1f%%\n", first, second,
-                100.0 * result.wins / n, 100.0 * result.draws / n, 100.0 * result.losses / n);
+    std::printf("  %-8s first, %-8s second: first won %5.1f%%, drew %5.1f%%, lost %5.1f%%\n", first,
+                second, 100.0 * result.wins / n, 100.0 * result.draws / n,
+                100.0 * result.losses / n);
 }
 
 template <typename Game> void matches(uint_t n_games)

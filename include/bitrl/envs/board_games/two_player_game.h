@@ -24,15 +24,30 @@ namespace envs::board_games
 /// that searches can store what they found about one.
 ///
 template <typename G>
-concept two_player_game = std::copyable<G> && requires(const G game, G next, uint_t move) {
-    { G::n_moves() } -> std::convertible_to<uint_t>;
-    { game.legal_moves() } -> std::convertible_to<std::vector<uint_t>>;
-    { game.is_legal(move) } -> std::convertible_to<bool>;
-    { next.play(move) };
-    { game.is_over() } -> std::convertible_to<bool>;
-    { game.outcome() } -> std::convertible_to<real_t>;
-    { game.player() } -> std::convertible_to<uint_t>;
-    { game.key() } -> std::convertible_to<std::uint64_t>;
+concept two_player_game = std::copyable<G> && requires(const G game, G next, uint_t move)
+{
+    {
+        G::n_moves()
+        } -> std::convertible_to<uint_t>;
+    {
+        game.legal_moves()
+        } -> std::convertible_to<std::vector<uint_t>>;
+    {
+        game.is_legal(move)
+        } -> std::convertible_to<bool>;
+    {next.play(move)};
+    {
+        game.is_over()
+        } -> std::convertible_to<bool>;
+    {
+        game.outcome()
+        } -> std::convertible_to<real_t>;
+    {
+        game.player()
+        } -> std::convertible_to<uint_t>;
+    {
+        game.key()
+        } -> std::convertible_to<std::uint64_t>;
 };
 
 } // namespace envs::board_games

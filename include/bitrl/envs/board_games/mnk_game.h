@@ -18,8 +18,8 @@ namespace envs::board_games
 
 ///
 /// \brief An m,n,k-game: on a board of M rows and N columns the players take turns to put a stone
-/// in an empty cell, and the first with K stones in a line, across, down or diagonally, wins. A full
-/// board without such a line is a draw
+/// in an empty cell, and the first with K stones in a line, across, down or diagonally, wins. A
+/// full board without such a line is a draw
 ///
 /// Tic-tac-toe is the 3,3,3-game, \ref TicTacToe; the 1,4,2-game, \ref Connect2Game, has the rules
 /// of \ref bitrl::envs::connect2::Connect2 "Connect2". Move r * N + c puts a stone in row r and
@@ -28,7 +28,8 @@ namespace envs::board_games
 template <uint_t M, uint_t N, uint_t K> class MNKGame
 {
   public:
-    static_assert(M >= 1 && N >= 1 && K >= 1, "the board needs a cell and a line at least one long");
+    static_assert(M >= 1 && N >= 1 && K >= 1,
+                  "the board needs a cell and a line at least one long");
     static_assert(K <= M || K <= N, "a line of K stones must fit on the board");
     static_assert(M * N <= 39, "key() encodes the board in base 3 in 64 bits");
 
@@ -174,7 +175,8 @@ template <uint_t M, uint_t N, uint_t K> class MNKGame
     {
         const auto stone = cells_[r * N + c];
         uint_t n = 0;
-        for (r += dr, c += dc; r >= 0 && r < static_cast<int>(M) && c >= 0 && c < static_cast<int>(N);
+        for (r += dr, c += dc;
+             r >= 0 && r < static_cast<int>(M) && c >= 0 && c < static_cast<int>(N);
              r += dr, c += dc)
         {
             if (cells_[r * N + c] != stone)
@@ -221,7 +223,8 @@ static_assert(two_player_game<Connect2Game>);
 /// \brief Write the board, a row a line: X for the first player's stones, O for the second's and .
 /// for an empty cell
 ///
-template <uint_t M, uint_t N, uint_t K> std::ostream &operator<<(std::ostream &out, const MNKGame<M, N, K> &game)
+template <uint_t M, uint_t N, uint_t K>
+std::ostream &operator<<(std::ostream &out, const MNKGame<M, N, K> &game)
 {
     typedef typename MNKGame<M, N, K>::Cell Cell;
     for (uint_t r = 0; r < M; ++r)
