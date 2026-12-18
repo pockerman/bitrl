@@ -197,6 +197,10 @@ ACSolverBase<EnvType, PolicyType, CriticType, MonitorType, ConfigType>::ACSolver
     : RLSolverBase<EnvType>(), config_(config), policy_(policy), critic_(critic), monitor_(),
       policy_optimizer_(std::move(policy_optimizer)), critic_optimizer_(std::move(critic_optimizer))
 {
+    // Module::to swaps each parameter's data in place, so the optimizers, made with the
+    // parameters before, hold the moved ones
+    policy_->to(config_.device);
+    critic_->to(config_.device);
 }
 
 template <typename EnvType, typename PolicyType, typename CriticType, typename MonitorType,

@@ -68,7 +68,12 @@ class ReinforceSolver final : public RLSolverBase<EnvType>
         experience_buffer_type;
 
     ///
-    /// \brief ReinforceSolver. Constructor
+    /// \brief A REINFORCE solver that trains policy with policy_optimizer
+    ///
+    /// It moves policy to opts.device. The optimizer may be made before, with the parameters on
+    /// any device, as long as it has not taken a step. policy.act() takes the environment's
+    /// observations, which are on the CPU, and should put them on the device of its parameters;
+    /// see bitrl::utils::pytorch::device_of
     ///
     ReinforceSolver(ReinforceConfig opts, policy_type &policy,
                     std::unique_ptr<torch::optim::Optimizer> &policy_optimizer);
@@ -165,8 +170,10 @@ ReinforceSolver<EnvType, PolicyType>::ReinforceSolver(
     std::unique_ptr<torch::optim::Optimizer> &policy_optimizer)
     : RLSolverBase<EnvType>(), config_(config), policy_ptr_(policy),
       policy_optimizer_(std::move(policy_optimizer)), monitor_()
-
 {
+    // Module::to swaps each parameter's data in place, so the optimizer, made with the
+    // parameters before, holds the moved ones
+    policy_ptr_->to(config_.device);
 }
 
 template <typename EnvType, typename PolicyType>
