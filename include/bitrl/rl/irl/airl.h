@@ -55,7 +55,8 @@ struct Transitions
 
 ///
 /// \brief The log-probabilities of a policy: for states [N, n_inputs] and actions [N], of kind
-/// long, the log-probability of each action in its state, [N]
+/// long, the log-probability of each action in its state, [N]. The states and actions are on the
+/// discriminator's device, AIRLDiscriminatorConfig::device; the result may be on any device
 ///
 typedef std::function<torch_tensor_t(const torch_tensor_t &, const torch_tensor_t &)> LogProbFn;
 
@@ -89,6 +90,10 @@ struct AIRLDiscriminatorConfig
 
     /// The seed of the initial weights and of the batches
     uint_t seed{0};
+
+    /// The device the discriminator trains and scores on. The log-probabilities of the policy
+    /// are asked for with tensors on this device
+    torch::Device device{torch::kCPU};
 };
 
 ///
@@ -288,6 +293,8 @@ inline AIRLDiscriminator::AIRLDiscriminator(const demonstrations_type &expert, u
     torch::manual_seed(config_.seed);
     g_ = network_(g_index_.size(0), config_.hidden);
     h_ = network_(h_index_.size(0), config_.hidden);
+    g_->to(config_.device);
+    h_->to(config_.device);
     std::vector<torch_tensor_t> parameters = g_->parameters();
     for (const auto &p : h_->parameters())
     {
@@ -311,10 +318,11 @@ inline torch_tensor_t AIRLDiscriminator::raw_(const std::vector<state_type> &sta
         }
         values.insert(values.end(), s.begin(), s.end());
     }
+    // a copy on the device: values goes away
     return torch::from_blob(values.data(),
                             {static_cast<int64_t>(states.size()), static_cast<int64_t>(n_inputs_)},
                             torch::kFloat)
-        .clone();
+        .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
 }
 
 inline torch_tensor_t AIRLDiscriminator::index_of_(const std::vector<uint_t> &components) const
@@ -336,7 +344,7 @@ inline torch_tensor_t AIRLDiscriminator::index_of_(const std::vector<uint_t> &co
             index.push_back(static_cast<int64_t>(i));
         }
     }
-    return torch::tensor(index, torch::kLong);
+    return torch::tensor(index, torch::kLong).to(config_.device);
 }
 
 inline AIRLDiscriminator::Batch AIRLDiscriminator::batch_(
@@ -348,7 +356,7 @@ inline AIRLDiscriminator::Batch AIRLDiscriminator::batch_(
     b.inputs = (b.states - mean_) / scale_;
     b.next_inputs = standardised_(next_states);
     std::vector<float> ends(terminals.begin(), terminals.end());
-    b.terminals = torch::tensor(ends);
+    b.terminals = torch::tensor(ends).to(config_.device);
     std::vector<int64_t> a;
     for (const auto action : actions)
     {
@@ -358,7 +366,7 @@ inline AIRLDiscriminator::Batch AIRLDiscriminator::batch_(
         }
         a.push_back(static_cast<int64_t>(action));
     }
-    b.actions = torch::tensor(a, torch::kLong);
+    b.actions = torch::tensor(a, torch::kLong).to(config_.device);
     return b;
 }
 
@@ -382,8 +390,10 @@ inline AIRLStats AIRLDiscriminator::update(const Transitions &policy, const LogP
     torch_tensor_t expert_log_pi, policy_log_pi;
     {
         torch::NoGradGuard no_grad;
-        expert_log_pi = log_prob(expert_.states, expert_.actions).detach().to(torch::kFloat);
-        policy_log_pi = log_prob(p.states, p.actions).detach().to(torch::kFloat);
+        // the policy may live on another device than the discriminator
+        expert_log_pi =
+            log_prob(expert_.states, expert_.actions).detach().to(config_.device, torch::kFloat);
+        policy_log_pi = log_prob(p.states, p.actions).detach().to(config_.device, torch::kFloat);
     }
 
     AIRLStats stats;
@@ -417,8 +427,10 @@ inline AIRLStats AIRLDiscriminator::update(const Transitions &policy, const LogP
             e_rows[i] = pick_expert(rng_);
             p_rows[i] = pick_policy(rng_);
         }
-        const auto e = torch::from_blob(e_rows.data(), {batch}, torch::kLong).clone();
-        const auto q = torch::from_blob(p_rows.data(), {batch}, torch::kLong).clone();
+        const auto e = torch::from_blob(e_rows.data(), {batch}, torch::kLong)
+                           .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
+        const auto q = torch::from_blob(p_rows.data(), {batch}, torch::kLong)
+                           .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
         const auto expert_logits =
             f_(expert_.inputs.index_select(0, e), expert_.next_inputs.index_select(0, e),
                expert_.terminals.index_select(0, e)) -
@@ -426,10 +438,11 @@ inline AIRLStats AIRLDiscriminator::update(const Transitions &policy, const LogP
         const auto policy_logits = f_(p.inputs.index_select(0, q), p.next_inputs.index_select(0, q),
                                       p.terminals.index_select(0, q)) -
                                    policy_log_pi.index_select(0, q);
+        const auto on_device = torch::TensorOptions().device(config_.device);
         const auto loss = torch::nn::functional::binary_cross_entropy_with_logits(
-                              expert_logits, torch::ones({batch})) +
+                              expert_logits, torch::ones({batch}, on_device)) +
                           torch::nn::functional::binary_cross_entropy_with_logits(
-                              policy_logits, torch::zeros({batch}));
+                              policy_logits, torch::zeros({batch}, on_device));
         optimiser_->zero_grad();
         loss.backward();
         optimiser_->step();
@@ -459,7 +472,7 @@ inline real_t AIRLDiscriminator::f(const state_type &state, const state_type &ne
     torch::NoGradGuard no_grad;
     const auto x = standardised_({state});
     const auto y = standardised_({next});
-    return f_(x, y, torch::tensor({terminal ? 1.0f : 0.0f})).item<real_t>();
+    return f_(x, y, torch::tensor({terminal ? 1.0f : 0.0f}).to(config_.device)).item<real_t>();
 }
 
 ///
@@ -488,11 +501,14 @@ class AIRLReward
         {
             torch::NoGradGuard no_grad;
             std::vector<float> s(state.begin(), state.end());
+            // on the discriminator's device, as update() asks the policy
+            const auto device = discriminator_->config().device;
             const auto x =
                 torch::from_blob(s.data(), {1, static_cast<int64_t>(s.size())}, torch::kFloat)
-                    .clone();
-            log_pi = log_prob_(x, torch::tensor({static_cast<int64_t>(action)}, torch::kLong))
-                         .item<real_t>();
+                    .to(device, /*non_blocking=*/false, /*copy=*/true);
+            log_pi =
+                log_prob_(x, torch::tensor({static_cast<int64_t>(action)}, torch::kLong).to(device))
+                    .item<real_t>();
         }
         return discriminator_->f(state, next, terminal) - log_pi;
     }

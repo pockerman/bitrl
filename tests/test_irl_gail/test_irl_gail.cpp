@@ -3,6 +3,7 @@
 #include "bitrl/envs/irl/learned_reward.h"
 #include "bitrl/rl/irl/demonstrations.h"
 #include "bitrl/rl/irl/gail.h"
+#include "bitrl/utils/torch_device.h"
 
 #include <gtest/gtest.h>
 #include <torch/torch.h>
@@ -262,4 +263,22 @@ TEST(TestGAILReward, NoAbsorbingStateUnlessTheDiscriminatorLearnsIt)
     EXPECT_NEAR(reward(s, 1, s, true), discriminator.logit(s, 1), 1e-12);
     EXPECT_EQ(reward.pairs().n_absorbing(), 0u);
     EXPECT_EQ(reward.pairs().size(), 1u);
+}
+
+TEST(TestGAILDiscriminator, UpdatesOnEachDevice)
+{
+    const auto demos = expert_demonstrations(2);
+    const auto other = flipped(demos);
+    for (const auto &device : bitrl::utils::pytorch::available_devices())
+    {
+        SCOPED_TRACE(device.str());
+        GAILDiscriminatorConfig config;
+        config.device = device;
+        config.absorbing = true;
+        GAILDiscriminator discriminator(demos, 4, 2, config);
+        const auto stats = discriminator.update(other);
+        EXPECT_TRUE(std::isfinite(stats.loss));
+        EXPECT_TRUE(std::isfinite(discriminator.reward(demos[0].states[0], demos[0].actions[0])));
+        EXPECT_TRUE(std::isfinite(discriminator.absorbing_logit()));
+    }
 }

@@ -4,6 +4,7 @@
 #include "bitrl/envs/irl/learned_reward.h"
 #include "bitrl/rl/irl/airl.h"
 #include "bitrl/rl/irl/demonstrations.h"
+#include "bitrl/utils/torch_device.h"
 
 #include <gtest/gtest.h>
 #include <torch/torch.h>
@@ -209,4 +210,25 @@ TEST(TestAIRLDiscriminator, RejectsBadInputs)
     Transitions bad;
     bad.add(demos[0].states[0], 3, demos[0].states[1], false);
     EXPECT_THROW(discriminator.update(bad, COIN), std::invalid_argument);
+}
+
+TEST(TestAIRLDiscriminator, UpdatesOnEachDevice)
+{
+    const auto demos = expert_demonstrations(2);
+    const auto coin = coin_steps(2);
+    for (const auto &device : bitrl::utils::pytorch::available_devices())
+    {
+        SCOPED_TRACE(device.str());
+        AIRLDiscriminatorConfig config;
+        config.device = device;
+        AIRLDiscriminator discriminator(demos, 4, 2, config);
+        // COIN answers on the CPU, whatever device it is asked on
+        const auto stats = discriminator.update(coin, COIN);
+        EXPECT_TRUE(std::isfinite(stats.loss));
+        const auto &s = demos[0].states[0];
+        EXPECT_TRUE(std::isfinite(discriminator.f(s, demos[0].states[1], false)));
+
+        AIRLReward reward(discriminator, COIN);
+        EXPECT_TRUE(std::isfinite(reward(s, 0, demos[0].states[1], false)));
+    }
 }

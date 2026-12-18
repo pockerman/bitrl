@@ -56,6 +56,9 @@ struct PreferenceRewardConfig
 
     /// The seed of the initial weights and of the order of the comparisons
     uint_t seed{0};
+
+    /// The device the network trains and scores on
+    torch::Device device{torch::kCPU};
 };
 
 /**
@@ -146,7 +149,7 @@ inline PreferenceReward::PreferenceReward(uint_t n_inputs, const PreferenceRewar
         width = static_cast<int64_t>(h);
     }
     net_->push_back(torch::nn::Linear(width, 1));
-    net_->to(torch::kDouble);
+    net_->to(config_.device, torch::kDouble);
     optimizer_ = std::make_unique<torch::optim::Adam>(
         net_->parameters(),
         torch::optim::AdamOptions(config_.learning_rate).weight_decay(config_.weight_decay));
@@ -161,7 +164,8 @@ inline torch::Tensor PreferenceReward::states_(const std::vector<state_type> &se
         values.insert(values.end(), s.begin(), s.end());
     }
     return torch::tensor(values, torch::kDouble)
-        .reshape({static_cast<int64_t>(segment.size()), static_cast<int64_t>(n_inputs_)});
+        .reshape({static_cast<int64_t>(segment.size()), static_cast<int64_t>(n_inputs_)})
+        .to(config_.device);
 }
 
 inline torch::Tensor PreferenceReward::return_(const std::vector<state_type> &segment) const
@@ -223,7 +227,7 @@ inline std::vector<real_t> PreferenceReward::fit(const std::vector<Preference> &
                 labels.push_back(c.label);
             }
             const auto loss = torch::binary_cross_entropy_with_logits(
-                torch::stack(logits), torch::tensor(labels, torch::kDouble),
+                torch::stack(logits), torch::tensor(labels, torch::kDouble).to(config_.device),
                 /*weight=*/{}, /*pos_weight=*/{}, torch::Reduction::Sum);
             optimizer_->zero_grad();
             (loss / static_cast<double>(end - begin)).backward();

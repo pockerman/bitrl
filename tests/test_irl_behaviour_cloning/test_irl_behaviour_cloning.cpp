@@ -4,7 +4,9 @@
 #include "bitrl/rl/irl/behaviour_cloning.h"
 #include "bitrl/rl/irl/demonstrations.h"
 #include "bitrl/rl/irl/neural_behaviour_cloning.h"
+#include "bitrl/utils/torch_device.h"
 
+#include <cmath>
 #include <gtest/gtest.h>
 
 #include <any>
@@ -215,3 +217,24 @@ TEST(TestBehaviourCloning, BadInputsThrow)
 }
 
 } // namespace
+
+TEST(TestBehaviourCloning, FitsOnEachDevice)
+{
+    CartPole env;
+    env.make("v1", {{"max_steps", std::any(uint_t(100))}}, {});
+    const auto train = record_demonstrations(env, pole_expert, 2);
+    for (const auto &device : bitrl::utils::pytorch::available_devices())
+    {
+        SCOPED_TRACE(device.str());
+        BehaviourCloningConfig config;
+        config.epochs = 5;
+        config.seed = 1;
+        config.device = device;
+        BehaviourCloning clone(4, 2, config);
+        const auto loss = clone.fit(train);
+        EXPECT_LT(loss, clone.losses().front());
+        const auto p = clone.probabilities(train[0].states[0]);
+        EXPECT_NEAR(p[0] + p[1], 1.0, 1.0e-6);
+        EXPECT_GE(clone.accuracy(train), 0.0);
+    }
+}
