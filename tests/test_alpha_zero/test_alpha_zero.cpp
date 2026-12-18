@@ -3,6 +3,7 @@
 #include "bitrl/rl/games/alpha_zero.h"
 #include "bitrl/rl/games/minimax.h"
 #include "bitrl/rl/trainers/rl_serial_agent_trainer.h"
+#include "bitrl/utils/torch_device.h"
 
 #include <gtest/gtest.h>
 #include <torch/torch.h>
@@ -146,4 +147,29 @@ TEST(TestAlphaZero, LearnsToStartConnect2InTheMiddle)
     const auto first = network.select(start);
     EXPECT_TRUE(first == 1 || first == 2);
     EXPECT_GT(alpha_zero.evaluator().evaluate(start).value, 0.3);
+}
+
+// On each device libtorch can see, the networks go there and an iteration with a gate runs
+TEST(TestAlphaZero, RunsOnEachDevice)
+{
+    for (const auto &device : bitrl::utils::pytorch::available_devices())
+    {
+        SCOPED_TRACE(device.str());
+        auto config = small();
+        config.games_per_iteration = 3;
+        config.gate_games = 2;
+        config.device = device;
+        AlphaZero<Connect2Game> alpha_zero(config);
+        EXPECT_EQ(alpha_zero.network()->device(), device);
+        alpha_zero.on_training_episode(Connect2Game(), 0);
+        ASSERT_EQ(alpha_zero.history().size(), 1u);
+        EXPECT_TRUE(std::isfinite(alpha_zero.history()[0].policy_loss));
+        EXPECT_TRUE(std::isfinite(alpha_zero.history()[0].value_loss));
+        EXPECT_EQ(alpha_zero.network()->device(), device);
+
+        // the priors of the evaluator are a distribution over the legal moves
+        const auto evaluation = alpha_zero.evaluator().evaluate(Connect2Game());
+        EXPECT_NEAR(std::accumulate(evaluation.priors.begin(), evaluation.priors.end(), 0.0), 1.0,
+                    1.0e-6);
+    }
 }

@@ -73,6 +73,12 @@ class PolicyValueNetImpl : public torch::nn::Module
         return {policy_(h), torch::tanh(value_(h)).squeeze(-1)};
     }
 
+    ///
+    /// \brief The device the network is on, without listing its parameters: the search asks at
+    /// every position
+    ///
+    torch::Device device() const { return value_->weight.device(); }
+
   private:
     torch::nn::Sequential body_{nullptr};
     torch::nn::Linear policy_{nullptr};
@@ -108,10 +114,12 @@ template <encodable_game Game> class NetworkEvaluator
     {
         torch::NoGradGuard no_grad;
         auto planes = game.encode();
-        const auto x = torch::from_blob(planes.data(), {1, static_cast<int64_t>(planes.size())},
-                                        torch::kFloat);
+        // the position goes to the network's device, and the logits come back to the CPU
+        const auto x =
+            torch::from_blob(planes.data(), {1, static_cast<int64_t>(planes.size())}, torch::kFloat)
+                .to(net_->device());
         const auto [logits, value] = net_->forward(x);
-        const auto l = logits.contiguous();
+        const auto l = logits.cpu().contiguous();
         const float *raw = l.template data_ptr<float>();
 
         Evaluation evaluation;
@@ -205,6 +213,11 @@ struct AlphaZeroConfig
     real_t gate_threshold{0.55};
 
     uint_t seed{42};
+
+    /// The device the networks train and evaluate positions on. The search itself, and the games,
+    /// stay on the CPU: with one position at a time a GPU is slower, so leave it on the CPU unless
+    /// the network is large
+    torch::Device device{torch::kCPU};
 };
 
 ///
@@ -266,6 +279,9 @@ template <encodable_game Game> class AlphaZero
             throw std::invalid_argument("AlphaZero: an iteration needs games and a batch");
         }
         copy_weights(candidate_, best_);
+        // the evaluators share the networks, so they follow them to the device
+        best_->to(config_.device);
+        candidate_->to(config_.device);
         optimizer_ = std::make_unique<torch::optim::Adam>(
             candidate_->parameters(),
             torch::optim::AdamOptions(config_.learning_rate).weight_decay(config_.weight_decay));
@@ -422,6 +438,10 @@ template <encodable_game Game> class AlphaZero
                                            torch::kFloat);
             outcomes[i] = sample.outcome;
         }
+        // filled on the CPU, then copied to the device in one go
+        states = states.to(config_.device);
+        policies = policies.to(config_.device);
+        outcomes = outcomes.to(config_.device);
 
         std::vector<int64_t> order(static_cast<std::size_t>(n));
         std::iota(order.begin(), order.end(), 0);
@@ -436,7 +456,8 @@ template <encodable_game Game> class AlphaZero
             {
                 const auto last = std::min(first + batch, n);
                 const auto index =
-                    torch::from_blob(order.data() + first, {last - first}, torch::kLong).clone();
+                    torch::from_blob(order.data() + first, {last - first}, torch::kLong)
+                        .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
                 const auto [logits, values] = candidate_->forward(states.index_select(0, index));
                 const auto policy_loss =
                     -(policies.index_select(0, index) * torch::log_softmax(logits, 1))
