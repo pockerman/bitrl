@@ -1,5 +1,22 @@
 # Changelog
 
+## [16.0.0](https://github.com/pockerman/bitrl/compare/v15.3.0...v16.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **torch:** bitrl::DeviceType is gone; use torch::kCPU or
+
+### Features
+
+* **pg:** parallel, distributed and recurrent PPO on the configured device ([501d01f](https://github.com/pockerman/bitrl/commit/501d01fb326fcf5594598292325a11289c8aeddf))
+* **pg:** REINFORCE, A2C and PPO move their networks to the configured device ([1192247](https://github.com/pockerman/bitrl/commit/1192247f05d1bf4e75baaf5c8232be5b058b81d6))
+
+
+### Refactoring
+
+* **torch:** torch::Device replaces DeviceType ([4cba579](https://github.com/pockerman/bitrl/commit/4cba57959ae4ea0775d45c4c757bd6973119ca08))
+
 ## [15.3.0](https://github.com/pockerman/bitrl/compare/v15.2.1...v15.3.0) (2026-12-17)
 
 
