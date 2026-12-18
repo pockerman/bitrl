@@ -29,6 +29,19 @@ inline torch::Device default_device()
 }
 
 ///
+/// \brief The device a network's parameters are on; the CPU for a network without any
+///
+/// A network that turns an observation into a tensor in its own act() or evaluate() uses it to put
+/// the tensor where its parameters are, since an algorithm may have moved it:
+/// `torch::tensor(state).to(device_of(*this))`.
+///
+inline torch::Device device_of(const torch::nn::Module &module)
+{
+    const auto parameters = module.parameters();
+    return parameters.empty() ? torch::Device(torch::kCPU) : parameters.front().device();
+}
+
+///
 /// \brief The CPU, then every GPU libtorch can see
 ///
 inline std::vector<torch::Device> available_devices()

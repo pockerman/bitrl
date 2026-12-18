@@ -72,7 +72,13 @@ class PPOSolver final
         typename A2CMonitor<action_type, state_type>::experience_buffer_type experience_buffer_type;
 
     ///
-    /// \brief PPOSolver Constructor
+    /// \brief A PPO solver that trains policy and critic with the two optimizers
+    ///
+    /// It moves policy and critic to config.device. The optimizers may be made before, with the
+    /// parameters on any device, as long as they have not taken a step. policy.act() and
+    /// critic.evaluate() take the environment's observations, which are on the CPU, and should
+    /// put them on the device of their parameters; see bitrl::utils::pytorch::device_of.
+    /// policy.evaluate() and critic.forward() get batches already on the device
     ///
     PPOSolver(const PPOConfig &config, policy_type &policy, critic_type &critic,
               std::unique_ptr<torch::optim::Optimizer> &policy_optimizer,

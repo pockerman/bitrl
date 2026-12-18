@@ -75,9 +75,14 @@ class A2CSolver final : public RLSolverBase<EnvType>
         typename A2CMonitor<action_type, state_type>::experience_buffer_type experience_buffer_type;
 
     ///
-    /// \brief A2C
-    /// \param config
-    /// \param policy
+    /// \brief An A2C solver that trains policy and critic with the two optimizers
+    ///
+    /// It moves policy and critic to config.device. The optimizers may be made before, with the
+    /// parameters on any device, as long as they have not taken a step: an optimizer's state,
+    /// such as Adam's moments, is made at its first step on the device of the parameters then.
+    /// policy.act() and critic.evaluate() take the environment's observations, which are on the
+    /// CPU, and should put them on the device of their parameters; see
+    /// bitrl::utils::pytorch::device_of
     ///
     A2CSolver(const A2CConfig &config, policy_type &policy, critic_type &critic,
               std::unique_ptr<torch::optim::Optimizer> &policy_optimizer,
@@ -177,6 +182,10 @@ A2CSolver<EnvType, PolicyType, CriticType>::A2CSolver(
     : config_(config), policy_(policy), critic_(critic), monitor_(),
       policy_optimizer_(std::move(policy_optimizer)), critic_optimizer_(std::move(critic_optimizer))
 {
+    // Module::to swaps each parameter's data in place, so the optimizers, made with the
+    // parameters before, hold the moved ones
+    policy_->to(config_.device);
+    critic_->to(config_.device);
 }
 
 template <typename EnvType, typename PolicyType, typename CriticType>
