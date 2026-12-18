@@ -11,6 +11,7 @@
 #include "bitrl/rl/algorithms/pg/actor_critic_solver_base.h"
 #include "bitrl/rl/algorithms/pg/ppo_config.h"
 #include "bitrl/rl/episode_info.h"
+#include "bitrl/utils/torch_adaptor.h"
 
 #include <torch/torch.h>
 
@@ -181,19 +182,20 @@ EpisodeInfo ParallelPPOSolver<EnvType, PolicyType, CriticType>::on_training_epis
             {
                 flat.insert(flat.end(), row.begin(), row.end());
             }
-            const auto states =
-                torch::from_blob(flat.data(), {static_cast<int64_t>(rows.size()), width},
-                                 torch::TensorOptions().dtype(torch::kFloat32))
-                    .clone();
+            const auto states = utils::pytorch::TorchAdaptor::to_torch(flat, this->config_.device)
+                                    .view({static_cast<int64_t>(rows.size()), width});
 
+            // the batch's actions, log probabilities and values come back to the CPU at once,
+            // not one element at a time
             auto [batch_actions, log_probs] = this->policy_->act_batch(states);
             const auto values = this->critic_->forward(states).view({-1});
-            const auto lp = log_probs.view({-1}).to(torch::kFloat32).contiguous();
-            const auto v = values.to(torch::kFloat32).contiguous();
+            const auto lp = log_probs.view({-1}).to(torch::kFloat32).cpu().contiguous();
+            const auto v = values.to(torch::kFloat32).cpu().contiguous();
+            const auto chosen = batch_actions.cpu();
 
             for (std::size_t r = 0; r < active.size(); ++r)
             {
-                actions[active[r]] = action_from_(batch_actions, static_cast<int64_t>(r));
+                actions[active[r]] = action_from_(chosen, static_cast<int64_t>(r));
             }
             const auto &next = envs.step(actions);
             for (std::size_t r = 0; r < active.size(); ++r)
@@ -266,12 +268,14 @@ ParallelPPOSolver<EnvType, PolicyType, CriticType>::learn_(const std::vector<Epi
         return 0.0;
     }
 
-    const auto f32 = torch::TensorOptions().dtype(torch::kFloat32);
-    const auto states = torch::from_blob(state_data.data(), {n_rows, state_width}, f32).clone();
-    const auto actions = torch::from_blob(action_data.data(), {n_rows, action_width}, f32).clone();
-    const auto g = torch::from_blob(returns.data(), {n_rows}, f32).clone();
-    const auto values = torch::from_blob(old_values.data(), {n_rows}, f32).clone();
-    const auto old_lp = torch::from_blob(old_log_probs.data(), {n_rows}, f32).clone();
+    // copies on the device: the vectors may go away
+    using utils::pytorch::TorchAdaptor;
+    const auto device = this->config_.device;
+    const auto states = TorchAdaptor::to_torch(state_data, device).view({n_rows, state_width});
+    const auto actions = TorchAdaptor::to_torch(action_data, device).view({n_rows, action_width});
+    const auto g = TorchAdaptor::to_torch(returns, device);
+    const auto values = TorchAdaptor::to_torch(old_values, device);
+    const auto old_lp = TorchAdaptor::to_torch(old_log_probs, device);
 
     auto advantages = g - values;
     if (this->config_.normalize_advantages && n_rows > 1)

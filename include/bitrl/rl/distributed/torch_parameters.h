@@ -30,24 +30,26 @@ inline void check_float_(const torch::Tensor &t)
     }
 }
 
+// The tensors, one after the other, read back to the CPU at once: on a GPU every read waits for it
 template <typename Get>
 std::vector<float> flatten_(const std::vector<torch::Tensor> &tensors, Get get)
 {
-    std::vector<float> flat;
+    std::vector<torch::Tensor> parts;
+    parts.reserve(tensors.size());
     for (const auto &p : tensors)
     {
         check_float_(p);
         const auto t = get(p);
-        const auto n = static_cast<std::size_t>(p.numel());
-        if (!t.defined())
-        {
-            flat.insert(flat.end(), n, 0.0f);
-            continue;
-        }
-        const auto c = t.detach().contiguous();
-        flat.insert(flat.end(), c.template data_ptr<float>(), c.template data_ptr<float>() + n);
+        parts.push_back(t.defined() ? t.detach().reshape({-1}).to(torch::kCPU)
+                                    : torch::zeros({p.numel()}, torch::kFloat32));
     }
-    return flat;
+    if (parts.empty())
+    {
+        return {};
+    }
+    const auto all = torch::cat(parts).contiguous();
+    const auto *begin = all.template data_ptr<float>();
+    return std::vector<float>(begin, begin + all.numel());
 }
 } // namespace detail
 
@@ -68,7 +70,8 @@ inline std::vector<float> flatten_gradients(const std::vector<torch::Tensor> &pa
 }
 
 ///
-/// \brief Copy values, as flatten_parameters() gives them, into the parameters
+/// \brief Copy values, as flatten_parameters() gives them, into the parameters, on whatever
+/// device they are
 ///
 inline void set_parameters(const std::vector<torch::Tensor> &parameters,
                            const std::vector<float> &values)
@@ -94,7 +97,8 @@ inline void set_parameters(const std::vector<torch::Tensor> &parameters,
 }
 
 ///
-/// \brief Copy values, as flatten_gradients() gives them, into the gradients
+/// \brief Copy values, as flatten_gradients() gives them, into the gradients, on the device of
+/// their parameters
 ///
 inline void set_gradients(const std::vector<torch::Tensor> &parameters,
                           const std::vector<float> &values)
@@ -107,9 +111,10 @@ inline void set_gradients(const std::vector<torch::Tensor> &parameters,
         {
             throw std::invalid_argument("set_gradients: too few values");
         }
+        // a copy on the parameter's device: the values may go away
         const auto src = torch::from_blob(const_cast<float *>(values.data() + at), p.sizes(),
                                           torch::TensorOptions().dtype(torch::kFloat32))
-                             .clone();
+                             .to(p.device(), /*non_blocking=*/false, /*copy=*/true);
         if (p.mutable_grad().defined())
         {
             p.mutable_grad().copy_(src);
