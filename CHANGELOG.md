@@ -1,5 +1,13 @@
 # Changelog
 
+## [16.1.0](https://github.com/pockerman/bitrl/compare/v16.0.0...v16.1.0) (2026-12-18)
+
+
+### Features
+
+* **games:** AlphaZero on the configured device, and device-aware tensor utilities ([b17b4ae](https://github.com/pockerman/bitrl/commit/b17b4ae83a958a72905a9231831e64423e7be91a))
+* **irl:** the neural IRL learners on the configured device ([8a7c615](https://github.com/pockerman/bitrl/commit/8a7c61546af488a062c8c6047b2c8f3f0245de29))
+
 ## [16.0.0](https://github.com/pockerman/bitrl/compare/v15.3.0...v16.0.0) (2026-12-18)
 
 
