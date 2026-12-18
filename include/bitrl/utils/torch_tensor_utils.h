@@ -19,10 +19,11 @@ namespace torch_utils
 {
 
 ///
-/// \brief create_mask. Create a boolean mask from the given container. The
+/// \brief create_mask. Create a boolean mask from the given container, on the given device. The
 /// container should hold values convertible to bool
 ///
-template <typename ContainerType> torch_tensor_t create_mask(const ContainerType &container)
+template <typename ContainerType>
+torch_tensor_t create_mask(const ContainerType &container, torch::Device device = torch::kCPU)
 {
     std::vector<std::int64_t> values;
     values.reserve(container.size());
@@ -30,12 +31,13 @@ template <typename ContainerType> torch_tensor_t create_mask(const ContainerType
     {
         values.push_back(static_cast<bool>(value) ? 1 : 0);
     }
-    return torch::tensor(values, torch::dtype(torch::kInt64)).to(torch::kBool);
+    return torch::tensor(values, torch::dtype(torch::kInt64)).to(device, torch::kBool);
 }
 
 ///
 /// \brief copy_parameters. Copy the parameters and buffers of one network into
-/// another of the same type, for example into the target network of DQN
+/// another of the same type, for example into the target network of DQN. The two may be on
+/// different devices
 /// \throws std::invalid_argument if `to` lacks a parameter or buffer of `from`
 ///
 template <typename TorchNetType> void copy_parameters(const TorchNetType &from, TorchNetType &to)
@@ -67,14 +69,15 @@ template <typename TorchNetType> void copy_parameters(const TorchNetType &from, 
 
 ///
 /// \brief copy_parameters_to. Copy into `to` the parameters and buffers of a
-/// network of the same type that was saved with torch::save to params_path.
-/// TorchNetType must be default constructible
+/// network of the same type that was saved with torch::save to params_path, on whatever device
+/// it was saved from: it is read onto the CPU, so a network saved on a GPU loads on a machine
+/// without one, then copied to the device of `to`. TorchNetType must be default constructible
 ///
 template <typename TorchNetType>
 void copy_parameters_to(TorchNetType &to, const std::string &params_path)
 {
     TorchNetType from;
-    torch::load(from, params_path);
+    torch::load(from, params_path, torch::kCPU);
     copy_parameters(from, to);
 }
 
