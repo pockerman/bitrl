@@ -2,6 +2,7 @@
 #include "bitrl/envs/irl/feature_grid_world.h"
 #include "bitrl/rl/irl/demonstrations.h"
 #include "bitrl/rl/irl/preferences.h"
+#include "bitrl/utils/torch_device.h"
 
 #include <gtest/gtest.h>
 
@@ -251,4 +252,23 @@ TEST(TestPreferenceEnsemble, MeanDisagreementAndQueries)
     EXPECT_LE(above, 4u);
     EXPECT_EQ(ensemble.most_disputed(candidates, 100).size(), 50u);
     EXPECT_THROW(PreferenceEnsemble(3, 0), std::invalid_argument);
+}
+
+TEST(TestPreferenceReward, FitsOnEachDevice)
+{
+    const auto pairs = labelled(50, 0);
+    for (const auto &device : bitrl::utils::pytorch::available_devices())
+    {
+        SCOPED_TRACE(device.str());
+        PreferenceRewardConfig config;
+        config.epochs = 10;
+        config.device = device;
+        PreferenceReward reward(3, config);
+        const auto losses = reward.fit(pairs);
+        EXPECT_LT(losses.back(), losses.front());
+        EXPECT_TRUE(std::isfinite(reward.reward({1.0, 0.0, 0.0})));
+        const auto p = reward.probability(pairs.front());
+        EXPECT_GT(p, 0.0);
+        EXPECT_LT(p, 1.0);
+    }
 }

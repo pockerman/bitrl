@@ -4,7 +4,9 @@
 #include "bitrl/rl/irl/demonstrations.h"
 #include "bitrl/rl/irl/max_entropy_irl.h"
 #include "bitrl/rl/irl/planning.h"
+#include "bitrl/utils/torch_device.h"
 
+#include <cmath>
 #include <gtest/gtest.h>
 
 #include <any>
@@ -188,4 +190,21 @@ TEST(TestIRLDeepMaxEnt, APriorOnTheRewardsKeepsThemSmall)
     const auto last = b.objectives.size() - 1;
     EXPECT_EQ(last, 200u);
     EXPECT_NEAR(b.gradient_norms.back(), (b.expert_visits - b.visits - b.rewards).norm(), 1.0e-9);
+}
+
+TEST(TestIRLDeepMaxEnt, FitsOnEachDevice)
+{
+    auto env = made(0.0);
+    const auto demos = expert_demonstrations(env, 5);
+    for (const auto &device : bitrl::utils::pytorch::available_devices())
+    {
+        SCOPED_TRACE(device.str());
+        auto config = settings(5);
+        config.device = device;
+        DeepMaxEntIRL deep(env.n_features(), config);
+        const auto result = deep.fit(env, env.features(), env.start_distribution(), demos);
+        EXPECT_TRUE(result.rewards.allFinite());
+        // the rewards of the last iteration are those of the fitted network
+        EXPECT_TRUE(deep.rewards(env.features()).isApprox(result.rewards, 1.0e-6));
+    }
 }

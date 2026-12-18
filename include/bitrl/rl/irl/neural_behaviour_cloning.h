@@ -43,6 +43,9 @@ struct BehaviourCloningConfig
 
     /// The seed of the initial weights and of the order of the data
     uint_t seed{0};
+
+    /// The device the network trains and predicts on
+    torch::Device device{torch::kCPU};
 };
 
 ///
@@ -167,9 +170,11 @@ BehaviourCloning::tensors_(const Demonstrations<state_type, action_type> &demons
         }
     }
     const auto n = static_cast<int64_t>(actions.size());
+    // copies on the device: the vectors go away
     auto x = torch::from_blob(states.data(), {n, static_cast<int64_t>(n_inputs_)}, torch::kFloat)
-                 .clone();
-    auto y = torch::from_blob(actions.data(), {n}, torch::kLong).clone();
+                 .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
+    auto y = torch::from_blob(actions.data(), {n}, torch::kLong)
+                 .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
     return {x, y};
 }
 
@@ -189,7 +194,7 @@ inline real_t BehaviourCloning::fit(const Demonstrations<state_type, action_type
 
     // standardise the inputs; a component that does not vary is only centred
     mean_ = x.mean(0);
-    scale_ = n > 1 ? x.std(0, /*unbiased=*/false) : torch::ones({x.size(1)});
+    scale_ = n > 1 ? x.std(0, /*unbiased=*/false) : torch::ones({x.size(1)}, x.options());
     scale_ = torch::where(scale_ > 1.0e-6, scale_, torch::ones_like(scale_));
 
     torch::manual_seed(config_.seed);
@@ -202,6 +207,7 @@ inline real_t BehaviourCloning::fit(const Demonstrations<state_type, action_type
         inputs = static_cast<int64_t>(h);
     }
     network_->push_back(torch::nn::Linear(inputs, static_cast<int64_t>(n_actions_)));
+    network_->to(config_.device);
 
     torch::optim::Adam optimiser(
         network_->parameters(),
@@ -216,7 +222,7 @@ inline real_t BehaviourCloning::fit(const Demonstrations<state_type, action_type
     for (uint_t epoch = 0; epoch < config_.epochs; ++epoch)
     {
         std::shuffle(order.begin(), order.end(), rng);
-        const auto index = torch::from_blob(order.data(), {n}, torch::kLong);
+        const auto index = torch::from_blob(order.data(), {n}, torch::kLong).to(config_.device);
         real_t total = 0.0;
         for (int64_t start = 0; start < n; start += batch)
         {
@@ -244,8 +250,10 @@ inline std::vector<real_t> BehaviourCloning::probabilities(const state_type &sta
     }
     torch::NoGradGuard no_grad;
     std::vector<float> s(state.begin(), state.end());
-    const auto x = torch::from_blob(s.data(), {1, static_cast<int64_t>(n_inputs_)}, torch::kFloat);
-    const auto p = torch::softmax(logits_(x), 1).squeeze(0);
+    const auto x = torch::from_blob(s.data(), {1, static_cast<int64_t>(n_inputs_)}, torch::kFloat)
+                       .to(config_.device);
+    // the probabilities come back to the CPU at once
+    const auto p = torch::softmax(logits_(x), 1).squeeze(0).to(torch::kDouble).cpu();
     std::vector<real_t> result(n_actions_);
     for (uint_t a = 0; a < n_actions_; ++a)
     {

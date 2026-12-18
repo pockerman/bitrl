@@ -89,6 +89,9 @@ struct GAILDiscriminatorConfig
     /// Whether the discriminator also learns the reward of the absorbing state, the state an
     /// episode stays in forever once it ends at a terminal state (Kostrikov et al., 2019)
     bool absorbing{false};
+
+    /// The device the discriminator trains and scores on
+    torch::Device device{torch::kCPU};
 };
 
 ///
@@ -247,8 +250,9 @@ inline GAILDiscriminator::GAILDiscriminator(
     n_expert_pairs_ = actions.size();
 
     // standardise the states with the expert's; the inputs of the actions are left as they are
-    mean_ = torch::zeros({static_cast<int64_t>(width_())});
-    scale_ = torch::ones({static_cast<int64_t>(width_())});
+    const auto on_device = torch::TensorOptions().device(config_.device);
+    mean_ = torch::zeros({static_cast<int64_t>(width_())}, on_device);
+    scale_ = torch::ones({static_cast<int64_t>(width_())}, on_device);
     const auto raw = inputs_(states, actions);
     const auto n = static_cast<int64_t>(n_inputs_);
     const auto state_part = raw.slice(1, 0, n);
@@ -272,7 +276,8 @@ inline GAILDiscriminator::GAILDiscriminator(
         }
     }
     expert_inputs_ = inputs_(states, actions, absorbing);
-    expert_actions_ = torch::tensor(std::vector<int64_t>(actions.begin(), actions.end()));
+    expert_actions_ =
+        torch::tensor(std::vector<int64_t>(actions.begin(), actions.end())).to(config_.device);
 
     torch::manual_seed(config_.seed);
     network_ = torch::nn::Sequential();
@@ -284,6 +289,7 @@ inline GAILDiscriminator::GAILDiscriminator(
         width = static_cast<int64_t>(h);
     }
     network_->push_back(torch::nn::Linear(width, 1));
+    network_->to(config_.device);
     optimiser_ = std::make_unique<torch::optim::Adam>(
         network_->parameters(), torch::optim::AdamOptions(config_.learning_rate));
 }
@@ -322,8 +328,10 @@ inline torch_tensor_t GAILDiscriminator::inputs_(const std::vector<state_type> &
         values[i * width + n_inputs_ + actions[i]] = 1.0f;
     }
     const auto rows = static_cast<int64_t>(states.size());
+    // a copy on the device: values goes away
     const auto x =
-        torch::from_blob(values.data(), {rows, static_cast<int64_t>(width)}, torch::kFloat).clone();
+        torch::from_blob(values.data(), {rows, static_cast<int64_t>(width)}, torch::kFloat)
+            .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
     auto inputs = (x - mean_) / scale_;
     // the absorbing state: no state, no action, and the last input 1
     for (const auto row : absorbing_rows)
@@ -366,13 +374,14 @@ inline DiscriminatorStats GAILDiscriminator::update(const StateActionPairs &poli
             policy_rows[i] = pick_policy(rng_);
         }
         const auto e = expert_inputs_.index_select(
-            0, torch::from_blob(expert_rows.data(), {batch}, torch::kLong));
+            0, torch::from_blob(expert_rows.data(), {batch}, torch::kLong).to(config_.device));
         const auto p = policy_inputs.index_select(
-            0, torch::from_blob(policy_rows.data(), {batch}, torch::kLong));
+            0, torch::from_blob(policy_rows.data(), {batch}, torch::kLong).to(config_.device));
+        const auto on_device = torch::TensorOptions().device(config_.device);
         const auto loss = torch::nn::functional::binary_cross_entropy_with_logits(
-                              logits_(e), torch::ones({batch})) +
+                              logits_(e), torch::ones({batch}, on_device)) +
                           torch::nn::functional::binary_cross_entropy_with_logits(
-                              logits_(p), torch::zeros({batch}));
+                              logits_(p), torch::zeros({batch}, on_device));
         optimiser_->zero_grad();
         loss.backward();
         optimiser_->step();

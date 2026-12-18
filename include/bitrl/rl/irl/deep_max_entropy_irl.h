@@ -58,6 +58,10 @@ struct DeepMaxEntIRLConfig
 
     /// The seed of the initial weights of the network
     uint_t seed{0};
+
+    /// The device the network trains on. The soft value iteration and the visits are computed on
+    /// the CPU, so the rewards come back every iteration: a GPU pays only for a large network
+    torch::Device device{torch::kCPU};
 };
 
 ///
@@ -188,9 +192,10 @@ inline torch_tensor_t DeepMaxEntIRL::inputs_(const DynMat<real_t> &features) con
     // Eigen stores by column; a row-major copy has a state a row, as torch reads it
     const Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> rows =
         features.cast<float>();
+    // a copy on the device: rows goes away
     return torch::from_blob(const_cast<float *>(rows.data()), {rows.rows(), rows.cols()},
                             torch::kFloat)
-        .clone();
+        .to(config_.device, /*non_blocking=*/false, /*copy=*/true);
 }
 
 inline DynVec<real_t> DeepMaxEntIRL::rewards(const DynMat<real_t> &features) const
@@ -200,7 +205,7 @@ inline DynVec<real_t> DeepMaxEntIRL::rewards(const DynMat<real_t> &features) con
         throw std::logic_error("DeepMaxEntIRL: call fit() first");
     }
     torch::NoGradGuard no_grad;
-    const auto r = forward_(inputs_(features)).to(torch::kDouble).contiguous();
+    const auto r = forward_(inputs_(features)).to(torch::kDouble).cpu().contiguous();
     DynVec<real_t> result(r.size(0));
     for (Eigen::Index s = 0; s < result.size(); ++s)
     {
@@ -236,6 +241,7 @@ DeepMaxEntIRLResult DeepMaxEntIRL::fit(const Env &env, const DynMat<real_t> &fea
         inputs = static_cast<int64_t>(h);
     }
     network_->push_back(torch::nn::Linear(inputs, 1));
+    network_->to(config_.device);
     torch::optim::Adam optimiser(
         network_->parameters(),
         torch::optim::AdamOptions(config_.learning_rate).weight_decay(config_.weight_decay));
@@ -248,7 +254,7 @@ DeepMaxEntIRLResult DeepMaxEntIRL::fit(const Env &env, const DynMat<real_t> &fea
     {
         const auto r = forward_(x);
         {
-            const auto values = r.detach().to(torch::kDouble).contiguous();
+            const auto values = r.detach().to(torch::kDouble).cpu().contiguous();
             for (uint_t s = 0; s < n_states; ++s)
             {
                 result.rewards[s] = values.data_ptr<double>()[s];
@@ -277,7 +283,8 @@ DeepMaxEntIRLResult DeepMaxEntIRL::fit(const Env &env, const DynMat<real_t> &fea
             gradient[s] = static_cast<float>(g[s]);
         }
         const auto upstream =
-            torch::from_blob(gradient.data(), {static_cast<int64_t>(n_states)}, torch::kFloat);
+            torch::from_blob(gradient.data(), {static_cast<int64_t>(n_states)}, torch::kFloat)
+                .to(config_.device);
         const auto loss = -(upstream * r).sum();
         optimiser.zero_grad();
         loss.backward();
