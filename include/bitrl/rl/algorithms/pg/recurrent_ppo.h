@@ -133,6 +133,11 @@ struct RecurrentPPOConfig
     /// \brief The seed of the first episode; every episode after it gets the next
     ///
     uint_t seed{42};
+
+    ///
+    /// \brief The device the network and the rollout's tensors live on
+    ///
+    torch::Device device{torch::kCPU};
 };
 
 ///
@@ -189,6 +194,10 @@ struct RecurrentPPOStats
 /// actions of the environment. Sampling uses libtorch's global generator: call
 /// torch::manual_seed() for a run that repeats.
 ///
+/// The network is moved to config.device; the optimizer may be made before, as long as it has
+/// not taken a step. The environments stay on the CPU: the observations go to the device a step at
+/// a time, and the actions come back.
+///
 template <recurrent_ppo_env_concept Env> class RecurrentPPO
 {
   public:
@@ -240,7 +249,12 @@ template <recurrent_ppo_env_concept Env> class RecurrentPPO
     }
     void update_return_statistics_(const torch_tensor_t &returns);
 
-    static torch_tensor_t rows_tensor_(const std::vector<std::vector<float>> &rows);
+    torch_tensor_t rows_tensor_(const std::vector<std::vector<float>> &rows) const;
+    // tensors of the given type on the device
+    torch::TensorOptions options_(torch::ScalarType type) const
+    {
+        return torch::TensorOptions().dtype(type).device(config_.device);
+    }
     torch_tensor_t observations_tensor_() const { return rows_tensor_(observations_); }
     // the critic inputs of every environment, or an undefined tensor for a symmetric network
     torch_tensor_t critic_tensor_() const
@@ -284,6 +298,8 @@ RecurrentPPO<Env>::RecurrentPPO(const RecurrentPPOConfig &config, RecurrentActor
                                 torch::optim::Optimizer &optimizer)
     : config_(config), model_(std::move(model)), optimizer_(optimizer), next_seed_(config.seed)
 {
+    // Module::to swaps each parameter's data in place, so the optimizer holds the moved ones
+    model_->to(config_.device);
     if (config_.seq_len == 0 || config_.n_steps == 0 || config_.n_steps % config_.seq_len != 0)
     {
         throw std::invalid_argument(
@@ -301,8 +317,9 @@ RecurrentPPO<Env>::RecurrentPPO(const RecurrentPPOConfig &config, RecurrentActor
 }
 
 template <recurrent_ppo_env_concept Env>
-torch_tensor_t RecurrentPPO<Env>::rows_tensor_(const std::vector<std::vector<float>> &rows)
+torch_tensor_t RecurrentPPO<Env>::rows_tensor_(const std::vector<std::vector<float>> &rows) const
 {
+    // filled on the CPU, then copied to the device in one go
     const auto b = static_cast<int64_t>(rows.size());
     const auto n = static_cast<int64_t>(rows.front().size());
     auto t = torch::empty({b, n}, torch::kFloat32);
@@ -310,12 +327,12 @@ torch_tensor_t RecurrentPPO<Env>::rows_tensor_(const std::vector<std::vector<flo
     {
         std::copy(rows[i].begin(), rows[i].end(), t[i].data_ptr<float>());
     }
-    return t;
+    return t.to(config_.device);
 }
 
 template <recurrent_ppo_env_concept Env> torch_tensor_t RecurrentPPO<Env>::starts_tensor_() const
 {
-    return torch::tensor(starts_, torch::kFloat32);
+    return torch::tensor(starts_, torch::kFloat32).to(config_.device);
 }
 
 template <recurrent_ppo_env_concept Env>
@@ -386,14 +403,17 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
     const auto n_in = static_cast<int64_t>(model_->n_inputs());
     const auto n_critic = static_cast<int64_t>(model_->n_critic_inputs());
 
-    auto obs_buf = torch::empty({T, B, n_in}, torch::kFloat32);
+    const auto f32 = options_(torch::kFloat32);
+    auto obs_buf = torch::empty({T, B, n_in}, f32);
     // the critic inputs of an asymmetric network; for the others no element
-    auto critic_buf = torch::empty({T, B, n_critic}, torch::kFloat32);
-    auto starts_buf = torch::empty({T, B}, torch::kFloat32);
-    auto actions_buf = torch::empty({T, B}, torch::kLong);
-    auto logp_buf = torch::empty({T, B}, torch::kFloat32);
-    auto values_buf = torch::empty({T, B}, torch::kFloat32);
-    auto rewards_buf = torch::zeros({T, B}, torch::kFloat32);
+    auto critic_buf = torch::empty({T, B, n_critic}, f32);
+    auto starts_buf = torch::empty({T, B}, f32);
+    auto actions_buf = torch::empty({T, B}, options_(torch::kLong));
+    auto logp_buf = torch::empty({T, B}, f32);
+    auto values_buf = torch::empty({T, B}, f32);
+    auto rewards_buf = torch::zeros({T, B}, f32);
+    // the rewards of a step, gathered on the CPU and copied to the device at once
+    std::vector<float> step_rewards(static_cast<std::size_t>(B), 0.0f);
     std::vector<RecurrentMemory> chunk_memory;
     chunk_memory.reserve(n_chunks);
 
@@ -427,7 +447,9 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
             values_buf[t] = to_return_(values);
             memory_ = next;
 
-            const auto actions_acc = actions.template accessor<int64_t, 1>();
+            // the actions come back to the CPU, where the environments are
+            const auto actions_cpu = actions.cpu();
+            const auto actions_acc = actions_cpu.template accessor<int64_t, 1>();
             for (int64_t b = 0; b < B; ++b)
             {
                 const auto step = envs[b].step(static_cast<uint_t>(actions_acc[b]));
@@ -442,13 +464,14 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
                         // the episode did not fail, it was stopped: the value of where it was
                         // stopped is part of its return
                         const auto last = to_floats_(step.observation());
-                        const auto last_obs = torch::tensor(last, torch::kFloat32).unsqueeze(0);
-                        const auto zero = torch::zeros({1}, torch::kFloat32);
+                        const auto last_obs = rows_tensor_({last});
+                        const auto zero = torch::zeros({1}, f32);
                         const auto last_critic = critic.defined()
                                                      ? rows_tensor_({critic_of_(envs[b])})
                                                      : torch_tensor_t();
                         auto [l, v, m] = model_->step(
-                            last_obs, zero, memory_.rows(torch::tensor({b})), last_critic);
+                            last_obs, zero, memory_.rows(torch::tensor({b}).to(config_.device)),
+                            last_critic);
                         r += config_.gamma * to_return_(v).template item<float>();
                     }
                     sum_returns += episode_return_[b];
@@ -464,8 +487,9 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
                     observations_[b] = to_floats_(step.observation());
                 }
                 critic_inputs_[b] = critic_of_(envs[b]);
-                rewards_buf[t][b] = static_cast<float>(r);
+                step_rewards[static_cast<std::size_t>(b)] = static_cast<float>(r);
             }
+            rewards_buf[t] = torch::tensor(step_rewards, torch::kFloat32).to(config_.device);
         }
     }
     if (stats.n_episodes > 0)
@@ -475,7 +499,7 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
     }
 
     // generalized advantage estimation, with the value of where the rollout stopped
-    torch_tensor_t advantages = torch::zeros({T, B}, torch::kFloat32);
+    torch_tensor_t advantages = torch::zeros({T, B}, f32);
     {
         torch::NoGradGuard no_grad;
         auto [l, last_values, m] =
@@ -483,7 +507,7 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
         auto next_values = to_return_(last_values);
         // an episode ended after step t if the next step starts one
         auto next_nonterminal = 1.0 - starts_tensor_();
-        auto gae = torch::zeros({B}, torch::kFloat32);
+        auto gae = torch::zeros({B}, f32);
         const auto gamma = static_cast<float>(config_.gamma);
         const auto lambda = static_cast<float>(config_.gae_lambda);
         for (int64_t t = T - 1; t >= 0; --t)
@@ -542,7 +566,7 @@ RecurrentPPOStats RecurrentPPO<Env>::iterate(std::vector<Env> &envs)
     const auto mb_size = std::max<int64_t>(1, n_seqs / static_cast<int64_t>(config_.n_minibatches));
     for (uint_t epoch = 0; epoch < config_.n_epochs; ++epoch)
     {
-        const auto order = torch::randperm(n_seqs, torch::kLong);
+        const auto order = torch::randperm(n_seqs, options_(torch::kLong));
         real_t policy_loss = 0.0;
         real_t value_loss = 0.0;
         real_t entropy = 0.0;
