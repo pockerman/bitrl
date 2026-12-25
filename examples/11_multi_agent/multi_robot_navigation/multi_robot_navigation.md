@@ -4,7 +4,7 @@ Six differential drive robots start evenly spaced on a circle of radius 2 m, and
 drive to the point opposite its start. Driven straight, all of them meet in the middle at the
 same time. This is \ref bitrl::envs::multi_agent::MultiRobotNavigation
 "bitrl::envs::multi_agent::MultiRobotNavigation": each robot is a disc of radius 0.15 m that moves
-with the kinematics of bitsim's \ref bitsim::dynamics::DiffDriveDynamics "DiffDriveDynamics",
+with the kinematics of bitsim's \ref bitsim::dynamics::DiffDriveKinematics "DiffDriveKinematics",
 and its action is a linear and an angular velocity. A move that would make two robots overlap is
 cancelled, and the robot stands still for that step.
 

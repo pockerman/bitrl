@@ -35,7 +35,7 @@ real_t wrap(real_t a) { return std::atan2(std::sin(a), std::cos(a)); }
 } // namespace
 
 WarehouseRobot::WarehouseRobot()
-    : base_type("0", "WarehouseRobot"), world_(bitsim::planning::BoxWorld::warehouse()),
+    : base_type("0", "WarehouseRobot"), world_(bitsim::worlds::BoxWorld::warehouse()),
       turn_(PI / 6.0)
 {
 }
