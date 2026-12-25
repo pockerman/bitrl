@@ -21,6 +21,7 @@
 
 #include "bitsim/bitsim_config.h"
 #include "bitsim/bitsim_consts.h"
+#include "bitsim/control/cmds/diff_drive/diff_drive_velocity_cmd.h"
 #include "bitsim/control/infrared_line_follower.h"
 #include "bitsim/rigid_bodies/chrono_robots/contact_counter.h"
 #include "bitsim/rigid_bodies/chrono_robots/diff_drive_robot.h"
@@ -65,7 +66,7 @@ using bitsim::sensors::FloorImage;
 using bitsim::trajectory::RoundedRectangle;
 using bitsim::utils::render::FrameRecorder;
 using bitsim::utils::render::Trail;
-using Command = bitsim::control::DiffDriveCommand;
+using Command = bitsim::control::cmds::DiffDriveVelocityCmd;
 using Point = std::array<real_t, 2>;
 
 const std::string WINDOW_TITLE = "Line following with Monte Carlo tree search";

@@ -31,7 +31,7 @@ struct RobotPose
 ///
 /// The robots start evenly spaced on a circle, facing its centre, and each has to reach the point
 /// of the circle opposite its start, so that all of them meet in the middle. A robot moves with
-/// the kinematics of bitsim::dynamics::DiffDriveDynamics: its action is a linear and an angular
+/// the kinematics of bitsim::dynamics::DiffDriveKinematics: its action is a linear and an angular
 /// velocity, {v, w}, clipped to max_v and max_w. The robots are discs of radius robot_radius; a
 /// move that would make two discs overlap is cancelled, the robot stands still for that step and
 /// the move counts as a collision. A robot within goal_tolerance of its goal is done and stops.

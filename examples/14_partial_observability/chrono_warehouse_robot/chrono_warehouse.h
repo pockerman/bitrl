@@ -7,9 +7,9 @@
 #include "bitrl/envs/pomdp/warehouse_robot.h"
 #include "bitrl/envs/time_step.h"
 #include "bitsim/bitsim_consts.h"
-#include "bitsim/planning/box_world.h"
 #include "bitsim/rigid_bodies/chrono_robots/contact_counter.h"
 #include "bitsim/rigid_bodies/chrono_robots/diff_drive_robot.h"
+#include "bitsim/worlds/box_world.h"
 
 #include <chrono/physics/ChBodyEasy.h>
 #include <chrono/physics/ChSystemNSC.h>
@@ -246,7 +246,7 @@ class ChronoWarehouse final
         return ranges;
     }
 
-    const bitsim::planning::BoxWorld &world() const noexcept { return map_.world(); }
+    const bitsim::worlds::BoxWorld &world() const noexcept { return map_.world(); }
     real_t distance_to_goal(real_t x, real_t y) const { return map_.distance_to_goal(x, y); }
     uint_t n_steps() const noexcept { return n_steps_; }
 

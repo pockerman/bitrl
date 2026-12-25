@@ -1,7 +1,7 @@
 #include "bitrl/envs/multi_agent/multi_robot_navigation.h"
 
 #include "bitsim/bitsim_consts.h"
-#include "bitsim/dynamics/diff_drive_dynamics.h"
+#include "bitsim/dynamics/diff_drive_kinematics.h"
 #include "bitsim/dynamics/system_state.h"
 
 #include <algorithm>
@@ -169,8 +169,8 @@ MultiRobotNavigation::time_step_type MultiRobotNavigation::step(const joint_acti
         bitsim::dynamics::SysState<3> state({std::make_pair("X", poses_[i].x),
                                              std::make_pair("Y", poses_[i].y),
                                              std::make_pair("Theta", poses_[i].theta)});
-        const auto next = bitsim::dynamics::DiffDriveDynamics::integrate_state_v2(
-            state, dt_, speeds[i], w, {0.0, 0.0});
+        const auto next =
+            bitsim::dynamics::DiffDriveKinematics::euler_step(state, {speeds[i], w}, dt_);
         proposed[i] = {next[0], next[1], std::remainder(next[2], 2.0 * bitsim::consts::maths::PI)};
     }
 

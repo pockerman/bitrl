@@ -5,7 +5,7 @@
 #include "bitrl/envs/env_base.h"
 #include "bitrl/envs/env_types.h"
 #include "bitrl/envs/time_step.h"
-#include "bitsim/planning/box_world.h"
+#include "bitsim/worlds/box_world.h"
 
 #include <any>
 #include <array>
@@ -23,7 +23,7 @@ namespace envs::pomdp
 /// \brief A robot that must find its way to the goal of a warehouse without knowing where it
 /// starts.
 ///
-/// The warehouse is bitsim::planning::BoxWorld::warehouse(), 8 by 5 m, with shelves and a wall
+/// The warehouse is bitsim::worlds::BoxWorld::warehouse(), 8 by 5 m, with shelves and a wall
 /// with a door. An episode starts with the robot, a disc of 0.25 m, anywhere on the free floor
 /// at any heading, drawn with the seed of the reset. It must reach the goal, at (7.5, 4.5),
 /// within `goal_radius`. It has three actions, each taking half a second:
@@ -113,7 +113,7 @@ class WarehouseRobot final
     ///
     real_t distance_to_goal(real_t x, real_t y) const;
 
-    const bitsim::planning::BoxWorld &world() const noexcept { return world_; }
+    const bitsim::worlds::BoxWorld &world() const noexcept { return world_; }
 
     uint_t n_steps() const noexcept { return n_steps_; }
     uint_t max_steps() const noexcept { return max_steps_; }
@@ -136,7 +136,7 @@ class WarehouseRobot final
     static constexpr real_t ODOMETRY_NOISE = 0.05;
 
   private:
-    bitsim::planning::BoxWorld world_;
+    bitsim::worlds::BoxWorld world_;
     uint_t max_steps_{300};
     real_t step_length_{0.15};
     real_t turn_{0.0};
