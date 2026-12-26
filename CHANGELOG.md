@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.1.1](https://github.com/pockerman/bitrl/compare/v16.1.0...v16.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* build against bitsim 22.1 ([89a1d9e](https://github.com/pockerman/bitrl/commit/89a1d9e10ca0eacc60f4e8d2d6871932b71c7b28))
+
 ## [16.1.0](https://github.com/pockerman/bitrl/compare/v16.0.0...v16.1.0) (2026-12-18)
 
 
