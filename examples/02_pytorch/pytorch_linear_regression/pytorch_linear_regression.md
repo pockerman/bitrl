@@ -20,7 +20,14 @@ Note that this tutorial requires bitrl to be configured with PyTorch support.
 The driver code for this tutorial is shown below. 
 
 
-\include pytorch_linear_regression/pytorch_linear_regression.cpp
+<div class="tabbed">
+
+- <b class="tab-title">pytorch_linear_regression.cpp</b>
+  \include pytorch_linear_regression/pytorch_linear_regression.cpp
+- <b class="tab-title">config.json</b>
+  \include pytorch_linear_regression/config.json
+
+</div>
 
 Running the code above produces the following output
 

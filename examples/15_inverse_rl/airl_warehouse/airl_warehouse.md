@@ -219,3 +219,7 @@ It takes about 10 minutes: AIRL about 3, each of the four PPO agents 1.5 to 2.5.
 
    wrote warehouse_map.csv, expert.csv, learned_reward.csv and reward_map.csv
 @endcode
+
+## The code
+
+\include airl_warehouse/airl_warehouse.cpp

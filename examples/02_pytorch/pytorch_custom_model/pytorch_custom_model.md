@@ -24,5 +24,12 @@ You can download the data from either here: http://yann.lecun.com/exdb/mnist/ or
 
 The driver code for this tutorial is shown below.
 
-\include pytorch_custom_model/pytorch_custom_model.cpp
+<div class="tabbed">
+
+- <b class="tab-title">pytorch_custom_model.cpp</b>
+  \include pytorch_custom_model/pytorch_custom_model.cpp
+- <b class="tab-title">config.json</b>
+  \include pytorch_custom_model/config.json
+
+</div>
 Running the code above produces the following output

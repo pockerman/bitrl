@@ -28,4 +28,11 @@ tensorboard --logdir <log_path>
 
 ## The code
 
-\include tensorboard/tensorboard.cpp
+<div class="tabbed">
+
+- <b class="tab-title">tensorboard.cpp</b>
+  \include tensorboard/tensorboard.cpp
+- <b class="tab-title">config.json</b>
+  \include tensorboard/config.json
+
+</div>

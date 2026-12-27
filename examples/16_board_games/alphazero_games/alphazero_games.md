@@ -140,3 +140,7 @@ AlphaZero learns a good deal in 20 seconds but does not learn to play perfectly:
 The run is small, a few seconds of self-play per iteration. More games, more simulations, a longer
 run, or the symmetries of the board are the usual next steps; this example keeps the settings it
 was first run with.
+
+## The code
+
+\include alphazero_games/alphazero_games.cpp

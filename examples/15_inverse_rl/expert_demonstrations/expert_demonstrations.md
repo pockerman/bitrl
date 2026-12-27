@@ -201,3 +201,7 @@ policies part, and one from the bottom left, where they agree.
 @endcode
 
 Each cell of a policy is its terrain and the way the policy goes from it.
+
+## The code
+
+\include expert_demonstrations/expert_demonstrations.cpp

@@ -133,3 +133,14 @@ The test of the run of 2000 iterations, seed 7:
    the first start of each is in told.csv, beams.csv, gru.csv and filter_<n>.csv,
    the warehouse in warehouse_map.csv
 @endcode
+
+## The code
+
+<div class="tabbed">
+
+- <b class="tab-title">chrono_warehouse_robot.cpp</b>
+  \include chrono_warehouse_robot/chrono_warehouse_robot.cpp
+- <b class="tab-title">chrono_warehouse.h</b>
+  \include chrono_warehouse_robot/chrono_warehouse.h
+
+</div>

@@ -152,3 +152,7 @@ It takes about 20 seconds, most of it training the networks.
 
 The clones of 5 and 20 episodes, and DAgger after round 1, are within a few steps of the expert
 either way: with random pushes, 100 episodes do not tell them apart.
+
+## The code
+
+\include behaviour_cloning/behaviour_cloning.cpp

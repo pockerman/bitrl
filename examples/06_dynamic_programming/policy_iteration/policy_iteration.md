@@ -44,4 +44,11 @@ python examples/tools/value_gif.py sweeps.csv --slippery --step iteration --out 
 
 ## The driver code
 
-\include policy_iteration/policy_iteration.cpp
+<div class="tabbed">
+
+- <b class="tab-title">policy_iteration.cpp</b>
+  \include policy_iteration/policy_iteration.cpp
+- <b class="tab-title">plot.py</b>
+  \include policy_iteration/plot.py
+
+</div>

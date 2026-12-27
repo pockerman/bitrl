@@ -13,7 +13,16 @@ The state space is equally simple and returns the position of the robot.
 Below is the driver implementing this. To  a large extent this is the same as example \ref bitsim_example_chrono_rigid_body_simulation.
 We have also introduced the headers _robot.h_ and _robot_env.h_ to separate concerns.
 
-\include chrono_smc_system/chrono_smc_system.cpp
+<div class="tabbed">
+
+- <b class="tab-title">chrono_smc_system.cpp</b>
+  \include chrono_smc_system/chrono_smc_system.cpp
+- <b class="tab-title">robot.h</b>
+  \include chrono_smc_system/robot.h
+- <b class="tab-title">robot_env.h</b>
+  \include chrono_smc_system/robot_env.h
+
+</div>
 
 Running the code above produces the following: 
 

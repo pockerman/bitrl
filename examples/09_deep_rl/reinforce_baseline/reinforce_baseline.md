@@ -77,7 +77,14 @@ than the 200 steps of the episodes it was trained on. `examples/tools/episode_gi
 python examples/tools/episode_gif.py --env CartPole-v1 --actions episode.csv --fps 50 --out reinforce_baseline.gif
 @endcode
 
-\include reinforce_baseline/reinforce_baseline.cpp
+<div class="tabbed">
+
+- <b class="tab-title">reinforce_baseline.cpp</b>
+  \include reinforce_baseline/reinforce_baseline.cpp
+- <b class="tab-title">plot.py</b>
+  \include reinforce_baseline/plot.py
+
+</div>
 
 Running the driver above produces the following plots.
 

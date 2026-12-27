@@ -68,4 +68,11 @@ eta_0p5: mean return of the last 100 episodes -32.43, best -13
 
 ## The driver code
 
-\include log_experiment/log_experiment.cpp
+<div class="tabbed">
+
+- <b class="tab-title">log_experiment.cpp</b>
+  \include log_experiment/log_experiment.cpp
+- <b class="tab-title">plot.py</b>
+  \include log_experiment/plot.py
+
+</div>

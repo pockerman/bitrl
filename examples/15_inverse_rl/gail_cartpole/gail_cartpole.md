@@ -179,3 +179,7 @@ episodes have no random pushes.
    wrote expert_episode.csv, gail_episode.csv, gail_logit_episode.csv and
    gail_absorbing_episode.csv
 @endcode
+
+## The code
+
+\include gail_cartpole/gail_cartpole.cpp

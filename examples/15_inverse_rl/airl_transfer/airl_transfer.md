@@ -141,3 +141,7 @@ It takes about 20 seconds, most of it in the three runs of AIRL.
 
    wrote old_policy_shifted.csv, airl_shifted.csv and feature_grid_shifted.txt in 20 s
 @endcode
+
+## The code
+
+\include airl_transfer/airl_transfer.cpp

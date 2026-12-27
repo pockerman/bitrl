@@ -9,6 +9,9 @@ examples/CMakeLists.txt reaches that CMakeLists.txt through ADD_SUBDIRECTORY. It
 bitrl_example_value_iteration, and an example_14 would be bitrl_example_14. Every example that is built
 - has a page <name>.md whose first line is
       \\page bitrl_example_<id> <title>
+- shows its code: the page has an \\include of every source of the example, its
+  headers, scripts and JSON files too. Scripts that only make a GIF for the
+  page, *gif*.py, are left out;
 - is linked from examples/examples.md.
 
 Examples that are not built are listed, but are not errors.
@@ -18,6 +21,17 @@ Usage: ci/check_example_docs.py [path-to-bitrl]
 import re
 import sys
 from pathlib import Path
+
+
+# The files of an example that its page must show
+CODE = {".cpp", ".cu", ".h", ".ino", ".py", ".json"}
+
+
+def missing_code(directory: Path, page: str) -> list[str]:
+    """The files of the example in directory that its page does not include."""
+    included = {Path(name).name for name in re.findall(r"\\include(?:\{[^}]*\})? +(\S+)", page)}
+    return [str(path.relative_to(directory)) for path in sorted(directory.rglob("*"))
+            if path.suffix in CODE and "gif" not in path.name and path.name not in included]
 
 
 def main() -> int:
@@ -67,6 +81,8 @@ def main() -> int:
         if not re.fullmatch(rf"\\page bitrl_example_{page_id} \S.*", first):
             errors.append(f"{page.relative_to(root)}: the first line must be "
                           f"'\\page bitrl_example_{page_id} <title>', not '{first}'")
+        for path in missing_code(directory, text):
+            errors.append(f"{page.relative_to(root)} does not show {path}: add an \\include of it")
         if page_id not in linked:
             errors.append(f"examples/examples.md does not link to \\ref bitrl_example_{page_id}")
 
@@ -81,7 +97,7 @@ def main() -> int:
     for error in errors:
         print(f"error: {error}")
     if not errors:
-        print(f"{len(names)} examples are built, have a page and are linked from examples.md")
+        print(f"{len(names)} examples are built, have a page that shows their code, and are linked from examples.md")
     if not_built:
         print(f"not built, so not checked: {', '.join(not_built)}")
     return 1 if errors else 0

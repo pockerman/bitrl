@@ -62,4 +62,11 @@ python examples/tools/value_gif.py sweeps.csv --slippery --out iterative_policy_
 
 ## The driver code
 
-\include iterative_policy_evaluation/iterative_policy_evaluation.cpp
+<div class="tabbed">
+
+- <b class="tab-title">iterative_policy_evaluation.cpp</b>
+  \include iterative_policy_evaluation/iterative_policy_evaluation.cpp
+- <b class="tab-title">plot.py</b>
+  \include iterative_policy_evaluation/plot.py
+
+</div>

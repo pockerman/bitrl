@@ -91,3 +91,7 @@ Tic-tac-toe
 
 A random player that starts Connect2 in the middle has a won game, and wins it if it then takes the
 right one of the two cells left open; it does so in a third of its games against the perfect player.
+
+## The code
+
+\include minimax_games/minimax_games.cpp

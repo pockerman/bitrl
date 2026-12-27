@@ -262,3 +262,7 @@ fit of sections 2 to 4 and up to 5000 for those of section 5 with the prior.
 
    wrote expert_new_grid.csv, maxent_new_grid.csv, apprenticeship_new_grid.csv and feature_grid_new_grid.txt
 @endcode
+
+## The code
+
+\include max_entropy_irl/max_entropy_irl.cpp

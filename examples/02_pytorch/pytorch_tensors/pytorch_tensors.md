@@ -17,4 +17,11 @@ Note that this tutorial requires bitrl to be configured with PyTorch support.
 The driver code for this tutorial is shown below. 
 
 
-\include pytorch_tensors/pytorch_tensors.cpp
+<div class="tabbed">
+
+- <b class="tab-title">pytorch_tensors.cpp</b>
+  \include pytorch_tensors/pytorch_tensors.cpp
+- <b class="tab-title">config.json</b>
+  \include pytorch_tensors/config.json
+
+</div>

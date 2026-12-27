@@ -162,3 +162,7 @@ It takes less than half a second: 30 rounds of value iteration on 80 cells.
 @endcode
 
 The true value of a policy is its discounted return under the true reward, from the dynamics.
+
+## The code
+
+\include apprenticeship_learning/apprenticeship_learning.cpp

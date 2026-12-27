@@ -101,4 +101,13 @@ The policy reaches the goal in those 6 steps, the shortest path around the holes
 
 ## The driver code
 
-\include value_iteration/value_iteration.cpp
+<div class="tabbed">
+
+- <b class="tab-title">value_iteration.cpp</b>
+  \include value_iteration/value_iteration.cpp
+- <b class="tab-title">play.py</b>
+  \include value_iteration/play.py
+- <b class="tab-title">plot.py</b>
+  \include value_iteration/plot.py
+
+</div>
