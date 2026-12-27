@@ -32,4 +32,11 @@ python examples/tools/grid_world_gif.py episode.csv --title DQN --episodes 1,2,3
 
 ## The driver code
 
-\include dqn_experience_replay/dqn_experience_replay.cpp
+<div class="tabbed">
+
+- <b class="tab-title">dqn_experience_replay.cpp</b>
+  \include dqn_experience_replay/dqn_experience_replay.cpp
+- <b class="tab-title">plot_losses.py</b>
+  \include dqn_experience_replay/plot_losses.py
+
+</div>

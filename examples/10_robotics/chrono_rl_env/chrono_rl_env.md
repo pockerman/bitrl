@@ -245,3 +245,7 @@ BITRL_LOG_INFO<<"At time: "<<current_time_<<" position: "<<time_step.observation
     }
 }
 @endcode
+
+## The code
+
+\include chrono_rl_env/chrono_rl_env.cpp

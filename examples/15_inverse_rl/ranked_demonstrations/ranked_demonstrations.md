@@ -130,3 +130,7 @@ It takes about 8 seconds, most of it fitting the two rewards.
 
    wrote best_demonstrator.csv, trex_policy.csv, drex_policy.csv and feature_grid_map.txt in 7 s
 @endcode
+
+## The code
+
+\include ranked_demonstrations/ranked_demonstrations.cpp

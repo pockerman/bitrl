@@ -83,7 +83,16 @@ example saves it to `policy.csv`; `examples/tools/episode_gif.py` plays it to ma
 python examples/tools/episode_gif.py --env CliffWalking-v1 --policy policy.csv --out q_learning.gif
 @endcode
 
-\include q_learning/q_learning.cpp
+<div class="tabbed">
+
+- <b class="tab-title">q_learning.cpp</b>
+  \include q_learning/q_learning.cpp
+- <b class="tab-title">play.py</b>
+  \include q_learning/play.py
+- <b class="tab-title">plot.py</b>
+  \include q_learning/plot.py
+
+</div>
 
 
 

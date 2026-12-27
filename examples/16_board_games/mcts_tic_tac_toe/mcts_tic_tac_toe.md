@@ -92,3 +92,7 @@ With exact values, ten simulations, about one visit to every move, are enough fo
 search only has to compare the values of the moves. Everything that plain MCTS spends its
 simulations on beyond that makes up for its noisy values. That is the room a value network has: the
 closer it comes to the exact values, the fewer simulations the search needs.
+
+## The code
+
+\include mcts_tic_tac_toe/mcts_tic_tac_toe.cpp

@@ -73,7 +73,14 @@ A \f$1-\alpha\f$ confidence interval for the estimate is given from, [1],
 The driver code for this tutorial is shown below. 
 
 
-\include monte_carlo_integration/monte_carlo_integration.cpp
+<div class="tabbed">
+
+- <b class="tab-title">monte_carlo_integration.cpp</b>
+  \include monte_carlo_integration/monte_carlo_integration.cpp
+- <b class="tab-title">config.json</b>
+  \include monte_carlo_integration/config.json
+
+</div>
 
 Running the code above produces the following output
 

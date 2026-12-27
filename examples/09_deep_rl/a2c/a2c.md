@@ -191,7 +191,14 @@ python examples/tools/episode_gif.py --env CartPole-v1 --actions episode.csv --f
 The driver code for this tutorial is shown below. 
 
 
-\include a2c/a2c.cpp
+<div class="tabbed">
+
+- <b class="tab-title">a2c.cpp</b>
+  \include a2c/a2c.cpp
+- <b class="tab-title">plot.py</b>
+  \include a2c/plot.py
+
+</div>
 
 Running the driver above produces the following plots.
 

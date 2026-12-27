@@ -75,7 +75,16 @@ example saves it to `policy.csv`; `examples/tools/episode_gif.py` plays it to ma
 python examples/tools/episode_gif.py --env CliffWalking-v1 --policy policy.csv --out sarsa.gif
 @endcode
 
-\include sarsa/sarsa.cpp
+<div class="tabbed">
+
+- <b class="tab-title">sarsa.cpp</b>
+  \include sarsa/sarsa.cpp
+- <b class="tab-title">play.py</b>
+  \include sarsa/play.py
+- <b class="tab-title">plot.py</b>
+  \include sarsa/plot.py
+
+</div>
 
 
 | ![cw-sarsa-step-1](images/sarsa_cliff_step_1.png) |

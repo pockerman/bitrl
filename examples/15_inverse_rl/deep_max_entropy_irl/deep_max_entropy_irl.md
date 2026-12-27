@@ -222,3 +222,7 @@ over them.
 
    wrote expert_marsh.csv, deep_marsh.csv, linear_marsh.csv and feature_grid_marsh.txt
 @endcode
+
+## The code
+
+\include deep_max_entropy_irl/deep_max_entropy_irl.cpp

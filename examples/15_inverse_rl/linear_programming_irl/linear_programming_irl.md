@@ -175,3 +175,7 @@ and solves only two programs, as the smoke test does.
 
    wrote expert_new_grid.csv, lp_new_grid.csv and feature_grid_new_grid.txt
 @endcode
+
+## The code
+
+\include linear_programming_irl/linear_programming_irl.cpp

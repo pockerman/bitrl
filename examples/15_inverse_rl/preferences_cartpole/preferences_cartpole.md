@@ -103,3 +103,7 @@ three minutes: three trainings of 600 episodes, and the reward models refitted 1
 
    wrote ppo_episode.csv and preferences_episode.csv in 168 s
 @endcode
+
+## The code
+
+\include preferences_cartpole/preferences_cartpole.cpp

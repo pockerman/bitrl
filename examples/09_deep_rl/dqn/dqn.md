@@ -36,4 +36,11 @@ The example also writes the mean loss and the mean reward of every training epis
 
 ## The driver code
 
-\include dqn/dqn.cpp
+<div class="tabbed">
+
+- <b class="tab-title">dqn.cpp</b>
+  \include dqn/dqn.cpp
+- <b class="tab-title">plot_losses.py</b>
+  \include dqn/plot_losses.py
+
+</div>

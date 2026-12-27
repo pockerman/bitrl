@@ -178,7 +178,14 @@ and a single episode from a single seed says little. `examples/tools/episode_gif
 python examples/tools/episode_gif.py --env CartPole-v1 --actions episode.csv --fps 50 --out reinforce.gif
 @endcode
 
-\include reinforce/reinforce.cpp
+<div class="tabbed">
+
+- <b class="tab-title">reinforce.cpp</b>
+  \include reinforce/reinforce.cpp
+- <b class="tab-title">plot.py</b>
+  \include reinforce/plot.py
+
+</div>
 
 Running the driver above produces the following plots.
 

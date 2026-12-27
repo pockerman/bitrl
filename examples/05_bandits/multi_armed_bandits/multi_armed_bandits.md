@@ -65,7 +65,14 @@ python examples/tools/bandit_gif.py pulls.csv --every 20 --out multi_armed_bandi
 
 ## Driver code
 
-\include multi_armed_bandits/multi_armed_bandits.cpp
+<div class="tabbed">
+
+- <b class="tab-title">multi_armed_bandits.cpp</b>
+  \include multi_armed_bandits/multi_armed_bandits.cpp
+- <b class="tab-title">plot.py</b>
+  \include multi_armed_bandits/plot.py
+
+</div>
 
 Running the driver above produces the following output (this may be different on your machine.
 
