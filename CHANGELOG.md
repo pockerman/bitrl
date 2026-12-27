@@ -1,5 +1,12 @@
 # Changelog
 
+## [16.1.2](https://github.com/pockerman/bitrl/compare/v16.1.1...v16.1.2) (2026-12-27)
+
+
+### Documentation
+
+* **examples:** every example page shows its code ([1a9be33](https://github.com/pockerman/bitrl/commit/1a9be334899e11614fe661b04d87dcc9125bf7c7))
+
 ## [16.1.1](https://github.com/pockerman/bitrl/compare/v16.1.0...v16.1.1) (2026-12-26)
 
 
