@@ -9,6 +9,7 @@
 #include "bitsim/extern/nlohmann/json/json.hpp"
 
 #include <any>
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <unordered_map>
@@ -158,6 +159,39 @@ class RESTRLEnvClient
     /// \brief Initialzes the available environments
     ///
     void init_();
+
+    ///
+    /// \brief Sends the HTTP request and returns the response.
+    /// Throws std::runtime_error, naming the method and the url, when the
+    /// request cannot be sent or the server cannot be reached
+    ///
+    static http::Response send_request(const std::string &method, const std::string &url,
+                                       const std::string &body = "",
+                                       const http::HeaderFields &headers = {});
+
+    ///
+    /// \brief Returns true if the response carries the expected status code
+    ///
+    static bool has_status(const http::Response &response, uint16_t expected_status) noexcept;
+
+    ///
+    /// \brief Throws std::runtime_error when the response status code is not
+    /// the expected one. The message holds the method, the url, the status code
+    /// and its reason and an excerpt of the response body
+    ///
+    static void check_status(const http::Response &response, uint16_t expected_status,
+                             const std::string &method, const std::string &url);
+
+    ///
+    /// \brief Sends the request, checks the response status code and parses
+    /// the response body as JSON. Throws std::runtime_error if the request
+    /// fails, the status code is not the expected one or the body is not
+    /// valid JSON
+    ///
+    static nlohmann::json request_json(const std::string &method, const std::string &url,
+                                       const std::string &body = "",
+                                       const http::HeaderFields &headers = {},
+                                       uint16_t expected_status = 200);
 };
 
 template <typename ActionType>
@@ -174,22 +208,14 @@ nlohmann::json RESTRLEnvClient::step(const std::string &env_name, const std::str
     }
 
     const auto request_url = url_ + "/" + idx + "/step";
-    http::Request request{request_url};
 
     nlohmann::json body;
     body["action"] = action;
 
     std::cout << "Sending body: " << body.dump() << std::endl;
 
-    const auto response = request.send("POST", body.dump(), {{"Content-Type", "application/json"}});
-    if (response.status.code != 202)
-    {
-        throw std::runtime_error("Environment server failed to step environment");
-    }
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    nlohmann::json j = nlohmann::json::parse(str_response);
-    return j;
+    return request_json("POST", request_url, body.dump(), {{"Content-Type", "application/json"}},
+                        202);
 }
 
 } // namespace network
