@@ -3,6 +3,7 @@
 #include "bitsim/extern/HTTPRequest.hpp"
 #include "bitsim/extern/nlohmann/json/json.hpp"
 
+#include <cstdint>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -11,6 +12,25 @@ namespace bitrl
 {
 namespace network
 {
+
+namespace
+{
+
+/// \brief Maximum number of response body characters shown in error messages
+constexpr std::size_t MAX_ERROR_BODY_CHARS = 512;
+
+std::string body_excerpt(const std::vector<std::uint8_t> &body)
+{
+    auto excerpt = std::string(body.begin(), body.end());
+    if (excerpt.size() > MAX_ERROR_BODY_CHARS)
+    {
+        excerpt.resize(MAX_ERROR_BODY_CHARS);
+        excerpt += "...";
+    }
+    return excerpt;
+}
+
+} // namespace
 
 RESTRLEnvClient::RESTRLEnvClient(const std::string &url, const bool initialize)
     : url_(url), is_init_(false), envs_()
@@ -94,6 +114,72 @@ std::string RESTRLEnvClient::get_env_url(const std::string &name) const noexcept
     return get_url() + uri_;
 }
 
+http::Response RESTRLEnvClient::send_request(const std::string &method, const std::string &url,
+                                             const std::string &body,
+                                             const http::HeaderFields &headers)
+{
+    http::Request request{url};
+    try
+    {
+        return request.send(method, body, headers);
+    }
+    catch (const std::exception &error)
+    {
+        throw std::runtime_error("RESTRLEnvClient: " + method + " " + url +
+                                 " failed: " + error.what());
+    }
+}
+
+bool RESTRLEnvClient::has_status(const http::Response &response, uint16_t expected_status) noexcept
+{
+    return response.status.code == expected_status;
+}
+
+void RESTRLEnvClient::check_status(const http::Response &response, uint16_t expected_status,
+                                   const std::string &method, const std::string &url)
+{
+    if (has_status(response, expected_status))
+    {
+        return;
+    }
+
+    auto message = "RESTRLEnvClient: " + method + " " + url + " returned status code " +
+                   std::to_string(response.status.code);
+    if (!response.status.reason.empty())
+    {
+        message += " (" + response.status.reason + ")";
+    }
+    message += ", expected " + std::to_string(expected_status);
+
+    const auto excerpt = body_excerpt(response.body);
+    if (!excerpt.empty())
+    {
+        message += ". Response body: " + excerpt;
+    }
+
+    throw std::runtime_error(message);
+}
+
+nlohmann::json RESTRLEnvClient::request_json(const std::string &method, const std::string &url,
+                                             const std::string &body,
+                                             const http::HeaderFields &headers,
+                                             uint16_t expected_status)
+{
+    const auto response = send_request(method, url, body, headers);
+    check_status(response, expected_status, method, url);
+
+    try
+    {
+        return nlohmann::json::parse(response.body.begin(), response.body.end());
+    }
+    catch (const nlohmann::json::exception &error)
+    {
+        throw std::runtime_error("RESTRLEnvClient: " + method + " " + url +
+                                 " returned a body that is not valid JSON: " + error.what() +
+                                 ". Response body: " + body_excerpt(response.body));
+    }
+}
+
 nlohmann::json RESTRLEnvClient::is_alive(const std::string &env_name, const std::string &idx) const
 {
 
@@ -105,12 +191,7 @@ nlohmann::json RESTRLEnvClient::is_alive(const std::string &env_name, const std:
         throw std::logic_error("Environment: " + env_name + " is not registered");
     }
 
-    http::Request request{url_ + "/" + idx + "/is-alive"};
-    const auto response = request.send("GET");
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    nlohmann::json j = nlohmann::json::parse(str_response);
-    return j;
+    return request_json("GET", url_ + "/" + idx + "/is-alive");
 }
 
 nlohmann::json RESTRLEnvClient::close(const std::string &env_name, const std::string &idx) const
@@ -124,17 +205,8 @@ nlohmann::json RESTRLEnvClient::close(const std::string &env_name, const std::st
         throw std::logic_error("Environment: " + env_name + " is not registered");
     }
 
-    http::Request request{url_ + "/" + idx + "/close"};
-    const auto response = request.send("POST", "", {{"Content-Type", "application/json"}});
-
-    if (response.status.code != 202)
-    {
-        throw std::runtime_error("Could not close environment " + env_name);
-    }
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    nlohmann::json j = nlohmann::json::parse(str_response);
-    return j;
+    return request_json("POST", url_ + "/" + idx + "/close", "",
+                        {{"Content-Type", "application/json"}}, 202);
 }
 
 nlohmann::json RESTRLEnvClient::n_copies(const std::string &env_name,
@@ -147,12 +219,7 @@ nlohmann::json RESTRLEnvClient::n_copies(const std::string &env_name,
         throw std::logic_error("Environment: " + env_name + " is not registered");
     }
 
-    http::Request request{url_ + "/copies"};
-    const auto response = request.send("GET");
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    nlohmann::json j = nlohmann::json::parse(str_response);
-    return j;
+    return request_json("GET", url_ + "/copies");
 }
 
 nlohmann::json RESTRLEnvClient::reset(const std::string &env_name, const std::string &idx,
@@ -168,24 +235,14 @@ nlohmann::json RESTRLEnvClient::reset(const std::string &env_name, const std::st
     }
 
     const auto request_url = url_ + "/" + idx + "/reset";
-    http::Request request{request_url};
 
     nlohmann::json request_body;
     request_body["seed"] = seed;
     request_body["options"] = options;
 
     std::cout << "Sending body request: " << request_body.dump() << std::endl;
-    const auto response =
-        request.send("POST", request_body.dump(), {{"Content-Type", "application/json"}});
-
-    if (response.status.code != 202)
-    {
-        throw std::runtime_error("Environment server failed to reset environment");
-    }
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    nlohmann::json j = nlohmann::json::parse(str_response);
-    return j;
+    return request_json("POST", request_url, request_body.dump(),
+                        {{"Content-Type", "application/json"}}, 202);
 }
 
 nlohmann::json RESTRLEnvClient::make(const std::string &env_name, const std::string &version,
@@ -201,7 +258,6 @@ nlohmann::json RESTRLEnvClient::make(const std::string &env_name, const std::str
     }
 
     const auto request_url = url_ + "/make";
-    http::Request request{request_url};
 
     nlohmann::json request_body;
     request_body["version"] = version;
@@ -209,17 +265,8 @@ nlohmann::json RESTRLEnvClient::make(const std::string &env_name, const std::str
 
     std::cout << "Sending body request: " << request_body.dump() << std::endl;
 
-    const auto response =
-        request.send("POST", request_body.dump(), {{"Content-Type", "application/json"}});
-
-    if (response.status.code != 201)
-    {
-        throw std::runtime_error("Environment server failed to create Environment");
-    }
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    nlohmann::json j = nlohmann::json::parse(str_response);
-    return j;
+    return request_json("POST", request_url, request_body.dump(),
+                        {{"Content-Type", "application/json"}}, 201);
 }
 
 nlohmann::json RESTRLEnvClient::dynamics(const std::string &env_name, const std::string &idx,
@@ -240,40 +287,22 @@ nlohmann::json RESTRLEnvClient::dynamics(const std::string &env_name, const std:
         request_url += "&action_id=" + std::to_string(aidx);
     }
 
-    http::Request request{request_url};
-    const auto response = request.send("GET");
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    nlohmann::json j = nlohmann::json::parse(str_response);
-    return j;
+    return request_json("GET", request_url);
 }
 
 bool RESTRLEnvClient::has_gymnasium() const
 {
 
     const auto request_url = url_ + "/api-info/gymnasium";
-    http::Request request{request_url};
-
-    const auto response = request.send("GET");
-    return response.status.code == 200;
+    const auto response = send_request("GET", request_url);
+    return has_status(response, 200);
 }
 
 std::vector<std::string> RESTRLEnvClient::gymnasium_envs() const
 {
 
     const auto request_url = url_ + "/api-info/gymnasium/envs";
-    http::Request request{request_url};
-
-    const auto response = request.send("GET");
-
-    if (response.status.code != 200)
-    {
-        throw std::runtime_error("Environment server responded with error");
-    }
-
-    auto str_response = std::string(response.body.begin(), response.body.end());
-    using json = nlohmann::json;
-    json j = json::parse(str_response);
+    auto j = request_json("GET", request_url);
     return j["envs"];
 }
 
